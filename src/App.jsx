@@ -5,10 +5,8 @@ import { RefreshCw, ChevronDown, Send, AlertTriangle } from 'lucide-react';
 // НАСТРОЙКИ ПОДКЛЮЧЕНИЯ К GOOGLE ТАБЛИЦЕ (через Apps Script)
 // ============================================================================
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz-tFsTrpz3iqxIESVW1LsHhv51aoVDqHdOdM1aGcvZiYfFXqWPuIiLWmrATGF325h-9Q/exec';
-// Код клиента берётся из адреса страницы: ?token=КОД. Если его нет — используется код по умолчанию.
+// Код клиента берётся из адреса страницы: ?token=КОД. Без кода данные не запрашиваются.
 // Коды лежат в листе «_Клиенты», колонка C.
-
-const DEFAULT_TOKEN = '5de8cc34cafa4f08b469bc46391858dc';
 
 const POLL_MS = 12000;
 
@@ -104,7 +102,7 @@ const errText = (c) => ERR_TEXT[c] || 'Не удалось выполнить з
 
 export default function App() {
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
-  const token = (params.get('token') || DEFAULT_TOKEN).trim();
+  const token = (params.get('token') || '').trim();
   const [portal, setPortal] = useState(null); // { vacancies, meetings }
   const [analytics, setAnalytics] = useState(null);
   const [portalErr, setPortalErr] = useState('');
@@ -152,6 +150,7 @@ export default function App() {
   }, [token]);
 
   const refreshAll = useCallback(async () => {
+    if (!token) { setPortalErr('forbidden'); return; }
     setLoading(true);
     await Promise.all([loadPortal(), loadAnalytics()]);
     setLoading(false);
@@ -177,7 +176,7 @@ export default function App() {
     let stop = false;
     let busy = false;
     const poll = async () => {
-      if (busy || document.hidden || stop) return;
+      if (!token || busy || document.hidden || stop) return;
       busy = true;
       const r = await jsonp({ token, action: 'chat_get', since: lastTs.current }, 20000);
       busy = false;
@@ -244,7 +243,7 @@ export default function App() {
   const finalCount = shownVacancies.reduce(
     (a, v) => a + (v.candidates || []).filter((c) => isFinal(c.status)).length, 0);
   const waitingClient = shownVacancies.reduce(
-    (a, v) => a + (v.candidates || []).filter((c) => /соглас|интервью|решени/i.test(c.status)).length, 0);
+    (a, v) => a + (v.candidates || []).filter((c) => !isReject(c.status) && /соглас|интервью|решени/i.test(c.status)).length, 0);
   const inWork = totalCandidates - totalRejects - finalCount;
   const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
@@ -323,7 +322,7 @@ export default function App() {
               onChange={(e) => setSelectedVacancy(e.target.value)}
               className="appearance-none bg-[#F6F7F8] border border-[#B8C2BB] text-sm pl-4 pr-9 py-2.5 outline-none cursor-pointer"
             >
-              <h1 className="text-3xl sm:text-5xl font-light mt-3">{portal?.company || 'Загрузка…'}</h1>
+              <option value="__all__">Все вакансии</option>
               {vacancyNames.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
             <ChevronDown className="w-4 h-4 text-[#6B6F6E] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
