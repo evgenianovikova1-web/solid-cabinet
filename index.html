@@ -86,6 +86,40 @@
     transform: rotate(-12deg) translateY(-2px);
     font-size: 0.95em;
   }
+  .ny-santa-track {
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    right: 0;
+    height: 36px;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 4;
+  }
+  .ny-santa {
+    position: absolute;
+    bottom: 0;
+    left: 12px;
+    font-size: 26px;
+    line-height: 1;
+    user-select: none;
+    animation: ny-santa-walk 24s linear infinite;
+  }
+  .ny-santa-inner {
+    display: inline-block;
+    animation: ny-santa-step 0.55s ease-in-out infinite alternate;
+  }
+  @keyframes ny-santa-walk {
+    0%    { left: 12px; transform: scaleX(1); }
+    49.9% { left: calc(100% - 42px); transform: scaleX(1); }
+    50%   { left: calc(100% - 42px); transform: scaleX(-1); }
+    99.9% { left: 12px; transform: scaleX(-1); }
+    100%  { left: 12px; transform: scaleX(1); }
+  }
+  @keyframes ny-santa-step {
+    0%   { transform: translateY(0) rotate(-4deg); }
+    100% { transform: translateY(-4px) rotate(4deg); }
+  }
 </style>
 
 <script>
@@ -152,6 +186,11 @@
       greet.className = 'ny-greeting';
       greet.textContent = '✨ С наступающим 2027 годом!';
       banner.appendChild(greet);
+      // Дед Мороз по нижнему краю шапки
+      var santaTrack = document.createElement('div');
+      santaTrack.className = 'ny-santa-track';
+      santaTrack.innerHTML = '<div class="ny-santa"><span class="ny-santa-inner">🎅</span></div>';
+      banner.appendChild(santaTrack);
     }
 
     // 2. Акцент на логотипе Solid HR.
