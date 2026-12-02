@@ -5,10 +5,181 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Solid — Кабинет клиента</title>
     <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="/solid-cabinet/assets/index-zey9rzej.js"></script>
-    <link rel="stylesheet" crossorigin href="/solid-cabinet/assets/index-CkQbkNG2.css">
+    <script type="module" crossorigin src="/solid-cabinet/assets/index-BUjn4JOz.js"></script>
+    <link rel="stylesheet" crossorigin href="/solid-cabinet/assets/index-DvsJPmES.css">
   </head>
   <body>
     <div id="root"></div>
+    <!-- === Новогодний декор Solid-HR (автовыключение 15 января) === -->
+<style>
+  .ny-garland {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 22px;
+    display: flex;
+    justify-content: space-around;
+    pointer-events: none;
+    z-index: 3;
+    overflow: hidden;
+  }
+  .ny-bulb {
+    width: 8px;
+    height: 11px;
+    border-radius: 50% 50% 45% 45%;
+    margin-top: 4px;
+    opacity: 0.9;
+    animation: ny-glow 2.4s ease-in-out infinite alternate;
+  }
+  .ny-bulb:nth-child(3n+1) { background: #fde047; box-shadow: 0 0 10px #fde047; animation-delay: 0s; }
+  .ny-bulb:nth-child(3n+2) { background: #fca5a5; box-shadow: 0 0 10px #f87171; animation-delay: 0.8s; }
+  .ny-bulb:nth-child(3n)   { background: #bae6fd; box-shadow: 0 0 10px #7dd3fc; animation-delay: 1.6s; }
+
+  @keyframes ny-glow {
+    0%   { opacity: 0.45; transform: scale(0.92); }
+    100% { opacity: 1;    transform: scale(1.06); }
+  }
+
+  .ny-snow-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 2;
+  }
+  .ny-flake {
+    position: absolute;
+    top: -12px;
+    color: rgba(255, 255, 255, 0.7);
+    -webkit-user-select: none;
+       -moz-user-select: none;
+            user-select: none;
+    animation: ny-fall linear infinite;
+  }
+  @keyframes ny-fall {
+    0%   { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+    15%  { opacity: 0.85; }
+    85%  { opacity: 0.85; }
+    100% { transform: translateY(280px) translateX(18px) rotate(180deg); opacity: 0; }
+  }
+
+  .ny-greeting {
+    position: absolute;
+    top: 28px;
+    right: 32px;
+    z-index: 4;
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #f8fafc;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    backdrop-filter: blur(4px);
+    pointer-events: none;
+  }
+  @media (max-width: 720px) {
+    .ny-greeting { display: none; }
+  }
+
+  .ny-logo-hat {
+    display: inline-block;
+    margin-right: 4px;
+    transform: rotate(-12deg) translateY(-2px);
+    font-size: 0.95em;
+  }
+</style>
+
+<script>
+(function () {
+  var now = new Date();
+  var month = now.getMonth(); // 11 = декабрь, 0 = январь
+  var day = now.getDate();
+  if (!(month === 11 || (month === 0 && day <= 15))) return;
+
+  function applyNewYearDecor() {
+    if (document.querySelector('.ny-snow-layer')) return;
+
+    // 1. Ищем тёмно-зелёную шапку кабинета
+    var banner = null;
+    var blocks = document.querySelectorAll('header, section, div');
+    for (var i = 0; i < blocks.length; i++) {
+      var el = blocks[i];
+      if (el.offsetHeight < 120 || el.offsetWidth < 300) continue;
+      var bg = getComputedStyle(el).backgroundColor;
+      var m = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      if (m) {
+        var r = +m[1], g = +m[2], b = +m[3];
+        if (g > r + 15 && g > b + 15 && g > 50) {
+          banner = el;
+          break;
+        }
+      }
+    }
+
+    if (banner) {
+      if (getComputedStyle(banner).position === 'static') {
+        banner.style.position = 'relative';
+      }
+      banner.style.overflow = 'hidden';
+
+      // Гирлянда
+      var garland = document.createElement('div');
+      garland.className = 'ny-garland';
+      var bulbsCount = Math.max(14, Math.floor(banner.offsetWidth / 55));
+      for (var bIdx = 0; bIdx < bulbsCount; bIdx++) {
+        var bulb = document.createElement('span');
+        bulb.className = 'ny-bulb';
+        garland.appendChild(bulb);
+      }
+      banner.appendChild(garland);
+
+      // Снегопад только внутри шапки
+      var snow = document.createElement('div');
+      snow.className = 'ny-snow-layer';
+      for (var sIdx = 0; sIdx < 24; sIdx++) {
+        var flake = document.createElement('span');
+        flake.className = 'ny-flake';
+        flake.textContent = sIdx % 3 === 0 ? '❄' : '•';
+        flake.style.left = (Math.random() * 100) + '%';
+        flake.style.fontSize = (sIdx % 3 === 0 ? (9 + Math.random() * 6) : (6 + Math.random() * 5)) + 'px';
+        flake.style.animationDuration = (5 + Math.random() * 6) + 's';
+        flake.style.animationDelay = (-Math.random() * 10) + 's';
+        snow.appendChild(flake);
+      }
+      banner.appendChild(snow);
+
+      // Поздравление справа
+      var greet = document.createElement('div');
+      greet.className = 'ny-greeting';
+      greet.textContent = '✨ С наступающим 2027 годом!';
+      banner.appendChild(greet);
+    }
+
+    // 2. Акцент на логотипе Solid HR.
+    var navItems = document.querySelectorAll('a, span, div, h1');
+    for (var j = 0; j < navItems.length; j++) {
+      var item = navItems[j];
+      if (item.children.length <= 2 && /Solid\s*HR/i.test(item.textContent || '') && item.textContent.trim().length < 20) {
+        if (!item.querySelector('.ny-logo-hat')) {
+          var hat = document.createElement('span');
+          hat.className = 'ny-logo-hat';
+          hat.textContent = '🎅';
+          item.insertBefore(hat, item.firstChild);
+        }
+        break;
+      }
+    }
+  }
+
+  // Ждём отрисовки React/JS-интерфейса
+  window.addEventListener('load', function () {
+    setTimeout(applyNewYearDecor, 300);
+    setTimeout(applyNewYearDecor, 1200);
+  });
+})();
+</script>
+<!-- === /Новогодний декор === -->
   </body>
 </html>
