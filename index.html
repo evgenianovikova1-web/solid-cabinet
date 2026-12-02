@@ -89,6 +89,32 @@
         pointer-events: none;
         transform: rotate(12deg);
         z-index: 10;
+        filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+      }
+
+      /* Тёмный хвойный фон верхней панели, чтобы шапочка на логотипе чётко выделялась */
+      .ny-dark-navbar {
+        background-color: #163811 !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+        color: #f8fafc !important;
+      }
+      .ny-dark-navbar a,
+      .ny-dark-navbar button {
+        color: #f1f5f9 !important;
+      }
+      .ny-dark-navbar .ny-logo-wrap {
+        color: #ffffff !important;
+      }
+      .ny-dark-navbar .ny-logo-wrap span:not(.ny-logo-hat) {
+        color: #86efac !important;
+      }
+      .ny-dark-navbar .ny-refresh-btn {
+        background-color: rgba(255, 255, 255, 0.14) !important;
+        border: 1px solid rgba(255, 255, 255, 0.28) !important;
+        color: #ffffff !important;
+      }
+      .ny-dark-navbar .ny-refresh-btn:hover {
+        background-color: rgba(255, 255, 255, 0.24) !important;
       }
 
       .ny-santa-track {
@@ -286,7 +312,6 @@
                 flake.textContent = sym;
                 flake.style.left = (Math.random() * 100) + '%';
                 flake.style.fontSize = (sym === '•' ? (6 + Math.random() * 4) : (12 + Math.random() * 10)) + 'px';
-                flake.style.opacity = (0.45 + Math.random() * 0.45).toFixed(2);
                 flake.style.animationDuration = (6 + Math.random() * 7) + 's';
                 flake.style.animationDelay = (-Math.random() * 12) + 's';
                 snow.appendChild(flake);
@@ -305,7 +330,7 @@
             }
           }
 
-          // 2. Красная шапочка Санты на логотипе Solid HR.
+          // 2. Красная шапочка Санты на логотипе Solid HR. и тёмный фон верхней панели
           if (!document.querySelector('.ny-logo-hat')) {
             var navItems = document.querySelectorAll('a, span, div, h1');
             for (var j = 0; j < navItems.length; j++) {
@@ -314,15 +339,39 @@
                 var cs = getComputedStyle(item);
                 if (cs.position === 'static') item.style.position = 'relative';
                 if (cs.display === 'inline') item.style.display = 'inline-block';
+                item.classList.add('ny-logo-wrap');
+
                 var hat = document.createElement('span');
                 hat.className = 'ny-logo-hat';
                 hat.innerHTML =
                   '<svg viewBox="0 0 28 22" fill="none" xmlns="http://www.w3.org/2000/svg">' +
                     '<path d="M4 16 Q12 1 24 12 L21 16 Z" fill="#dc2626"/>' +
-                    '<rect x="2" y="14.5" width="20" height="4.2" rx="2.1" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>' +
-                    '<circle cx="24.5" cy="12" r="2.8" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>' +
+                    '<rect x="2" y="14.5" width="20" height="4.2" rx="2.1" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.6"/>' +
+                    '<circle cx="24.5" cy="12" r="2.8" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.6"/>' +
                   '</svg>';
                 item.appendChild(hat);
+
+                // Находим верхнюю панель навигации и делаем её тёмно-хвойной
+                var navBar = item.closest('header, nav');
+                if (!navBar) {
+                  var p = item.parentElement;
+                  while (p && p.id !== 'root' && p !== document.body) {
+                    if (p.offsetWidth >= 300 && p.offsetHeight >= 40 && p.offsetHeight <= 110) {
+                      navBar = p;
+                    }
+                    p = p.parentElement;
+                  }
+                }
+                if (navBar) {
+                  navBar.classList.add('ny-dark-navbar');
+                  // Подсвечиваем кнопку «Обновить», чтобы она не сливалась с тёмным фоном
+                  var btns = navBar.querySelectorAll('button');
+                  for (var b = 0; b < btns.length; b++) {
+                    if (/обновить/i.test(btns[b].textContent || '')) {
+                      btns[b].classList.add('ny-refresh-btn');
+                    }
+                  }
+                }
                 break;
               }
             }
