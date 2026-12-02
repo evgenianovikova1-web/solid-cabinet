@@ -5,281 +5,351 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Solid — Кабинет клиента</title>
     <link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="/solid-cabinet/assets/index-DKSY8nPQ.js"></script>
-    <link rel="stylesheet" crossorigin href="/solid-cabinet/assets/index-mCrrWg4N.css">
+    <script type="module" crossorigin src="/solid-cabinet/assets/index-CXMuzOcz.js"></script>
+    <link rel="stylesheet" crossorigin href="/solid-cabinet/assets/index-Bvz35seb.css">
   </head>
   <body>
     <div id="root"></div>
-    <!-- === Новогодний декор Solid-HR (автовыключение 15 января) === -->
-<style>
-  .ny-garland {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 22px;
-    display: flex;
-    justify-content: space-around;
-    pointer-events: none;
-    z-index: 3;
-    overflow: hidden;
-  }
-  .ny-bulb {
-    width: 8px;
-    height: 11px;
-    border-radius: 50% 50% 45% 45%;
-    margin-top: 4px;
-    opacity: 0.9;
-    animation: ny-glow 2.4s ease-in-out infinite alternate;
-  }
-  .ny-bulb:nth-child(3n+1) { background: #fde047; box-shadow: 0 0 10px #fde047; animation-delay: 0s; }
-  .ny-bulb:nth-child(3n+2) { background: #fca5a5; box-shadow: 0 0 10px #f87171; animation-delay: 0.8s; }
-  .ny-bulb:nth-child(3n)   { background: #bae6fd; box-shadow: 0 0 10px #7dd3fc; animation-delay: 1.6s; }
 
-  @keyframes ny-glow {
-    0%   { opacity: 0.45; transform: scale(0.92); }
-    100% { opacity: 1;    transform: scale(1.06); }
-  }
+    <!-- === Новогодний декор Solid-HR (автовыключение после 15 января) === -->
+    <style>
+      .ny-garland-wrap {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 52px;
+        pointer-events: none;
+        z-index: 3;
+        overflow: hidden;
+      }
+      .ny-garland-svg {
+        width: 100%;
+        height: 52px;
+        display: block;
+      }
+      .ny-bulb-glow {
+        animation: ny-glow 2.4s ease-in-out infinite alternate;
+      }
+      .ny-bulb-glow:nth-of-type(3n + 1) { animation-delay: 0s; }
+      .ny-bulb-glow:nth-of-type(3n + 2) { animation-delay: 0.8s; }
+      .ny-bulb-glow:nth-of-type(3n)     { animation-delay: 1.6s; }
 
-  .ny-snow-layer {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-    z-index: 2;
-  }
-  .ny-flake {
-    position: absolute;
-    top: -12px;
-    color: rgba(255, 255, 255, 0.7);
-    -webkit-user-select: none;
-       -moz-user-select: none;
-            user-select: none;
-    animation: ny-fall linear infinite;
-  }
-  @keyframes ny-fall {
-    0%   { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
-    15%  { opacity: 0.85; }
-    85%  { opacity: 0.85; }
-    100% { transform: translateY(280px) translateX(18px) rotate(180deg); opacity: 0; }
-  }
+      @keyframes ny-glow {
+        0%   { opacity: 0.45; }
+        100% { opacity: 1; }
+      }
 
-  .ny-greeting {
-    position: absolute;
-    top: 28px;
-    right: 32px;
-    z-index: 4;
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    color: #f8fafc;
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 13px;
-    font-weight: 500;
-    backdrop-filter: blur(4px);
-    pointer-events: none;
-  }
-  @media (max-width: 720px) {
-    .ny-greeting { display: none; }
-  }
+      .ny-snow-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 2;
+      }
+      .ny-flake {
+        position: absolute;
+        top: -20px;
+        color: rgba(255, 255, 255, 0.78);
+        -webkit-user-select: none;
+           -moz-user-select: none;
+                user-select: none;
+        animation: ny-fall linear infinite;
+      }
+      @keyframes ny-fall {
+        0%   { transform: translateY(0) translateX(0) rotate(0deg); opacity: 0; }
+        12%  { opacity: 0.85; }
+        88%  { opacity: 0.85; }
+        100% { transform: translateY(340px) translateX(24px) rotate(180deg); opacity: 0; }
+      }
 
-  .ny-logo-hat {
-    display: inline-block;
-    margin-right: 4px;
-    transform: rotate(-12deg) translateY(-2px);
-    font-size: 0.95em;
-  }
-  .ny-santa-track {
-    bottom: 2px;
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 54px;
-    pointer-events: none;
-    overflow: hidden;
-    z-index: 4;
-  }
-  .ny-santa {
-    position: absolute;
-    bottom: 0;
-    left: 14px;
-    width: 44px;
-    height: 52px;
-    -webkit-user-select: none;
-       -moz-user-select: none;
-            user-select: none;
-    animation: ny-santa-walk 56s linear infinite;
-  }
-  .ny-santa-svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    animation: ny-santa-bob 0.6s ease-in-out infinite alternate;
-  }
-  .ny-leg-front {
-    transform-origin: 24px 38px;
-    animation: ny-leg-a 0.6s ease-in-out infinite alternate;
-  }
-  .ny-leg-back {
-    transform-origin: 24px 38px;
-    animation: ny-leg-b 0.6s ease-in-out infinite alternate;
-  }
-  .ny-arm-front {
-    transform-origin: 24px 25px;
-    animation: ny-leg-b 0.6s ease-in-out infinite alternate;
-  }
-  @keyframes ny-santa-walk {
-    0%    { left: 14px; transform: scaleX(1); }
-    49.9% { left: calc(100% - 58px); transform: scaleX(1); }
-    50%   { left: calc(100% - 58px); transform: scaleX(-1); }
-    99.9% { left: 14px; transform: scaleX(-1); }
-    100%  { left: 14px; transform: scaleX(1); }
-  }
-  @keyframes ny-santa-bob {
-    0%   { transform: translateY(0); }
-    100% { transform: translateY(-2.5px); }
-  }
-  @keyframes ny-leg-a {
-    0%   { transform: rotate(-22deg); }
-    100% { transform: rotate(22deg); }
-  }
-  @keyframes ny-leg-b {
-    0%   { transform: rotate(22deg); }
-    100% { transform: rotate(-22deg); }
-  }
-</style>
+      .ny-greeting {
+        position: absolute;
+        top: 48px;
+        right: 32px;
+        z-index: 5;
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #f8fafc;
+        padding: 7px 16px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 500;
+        backdrop-filter: blur(4px);
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      @media (max-width: 720px) {
+        .ny-greeting { display: none; }
+      }
 
-<script>
-(function () {
-  var now = new Date();
-  var month = now.getMonth(); // 11 = декабрь, 0 = январь
-  var day = now.getDate();
-  if (!(month === 11 || (month === 0 && day <= 15))) return;
+      .ny-logo-hat {
+        position: absolute;
+        top: -11px;
+        right: -10px;
+        width: 26px;
+        height: 20px;
+        pointer-events: none;
+        transform: rotate(12deg);
+        z-index: 10;
+      }
 
-  function applyNewYearDecor() {
-    if (document.querySelector('.ny-snow-layer')) return;
+      .ny-santa-track {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 88px;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 4;
+      }
+      .ny-santa {
+        position: absolute;
+        bottom: 0;
+        left: 16px;
+        width: 74px;
+        height: 84px;
+        -webkit-user-select: none;
+           -moz-user-select: none;
+                user-select: none;
+        animation: ny-santa-walk 56s linear infinite;
+      }
+      .ny-santa-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        animation: ny-santa-bob 0.65s ease-in-out infinite alternate;
+      }
+      .ny-leg-front {
+        transform-origin: 30px 44px;
+        animation: ny-leg-a 0.65s ease-in-out infinite alternate;
+      }
+      .ny-leg-back {
+        transform-origin: 30px 44px;
+        animation: ny-leg-b 0.65s ease-in-out infinite alternate;
+      }
+      .ny-arm-front {
+        transform-origin: 30px 28px;
+        animation: ny-leg-b 0.65s ease-in-out infinite alternate;
+      }
 
-    // 1. Ищем тёмно-зелёную шапку кабинета
-    var banner = null;
-    var blocks = document.querySelectorAll('header, section, div');
-    for (var i = 0; i < blocks.length; i++) {
-      var el = blocks[i];
-      if (el.offsetHeight < 120 || el.offsetWidth < 300) continue;
-      var bg = getComputedStyle(el).backgroundColor;
-      var m = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-      if (m) {
-        var r = +m[1], g = +m[2], b = +m[3];
-        if (g > r + 15 && g > b + 15 && g > 50) {
-          banner = el;
-          break;
+      @keyframes ny-santa-walk {
+        0%    { left: 16px; transform: scaleX(1); }
+        49.9% { left: calc(100% - 90px); transform: scaleX(1); }
+        50%   { left: calc(100% - 90px); transform: scaleX(-1); }
+        99.9% { left: 16px; transform: scaleX(-1); }
+        100%  { left: 16px; transform: scaleX(1); }
+      }
+      @keyframes ny-santa-bob {
+        0%   { transform: translateY(0); }
+        100% { transform: translateY(-3px); }
+      }
+      @keyframes ny-leg-a {
+        0%   { transform: rotate(-20deg); }
+        100% { transform: rotate(20deg); }
+      }
+      @keyframes ny-leg-b {
+        0%   { transform: rotate(20deg); }
+        100% { transform: rotate(-20deg); }
+      }
+    </style>
+
+    <script>
+      (function () {
+        var now = new Date();
+        var month = now.getMonth(); // 11 = декабрь, 0 = январь
+        var day = now.getDate();
+        if (!(month === 11 || (month === 0 && day <= 15))) return;
+
+        function buildGarlandSvg() {
+          var totalW = 2400;
+          var seg = 180;
+          var count = Math.ceil(totalW / seg);
+          var colors = ['#fde047', '#f87171', '#7dd3fc', '#fde047', '#fb923c', '#86efac'];
+          var pathD = 'M 0 5';
+          var bulbs = '';
+          var idx = 0;
+
+          for (var c = 0; c < count; c++) {
+            var x0 = c * seg;
+            var x1 = (c + 1) * seg;
+            var xm = x0 + seg / 2;
+            pathD += ' Q ' + xm + ' 38 ' + x1 + ' 5';
+
+            [0.2, 0.5, 0.8].forEach(function (t) {
+              var bx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * xm + t * t * x1;
+              var by = (1 - t) * (1 - t) * 5 + 2 * (1 - t) * t * 38 + t * t * 5;
+              var col = colors[idx % colors.length];
+              idx++;
+              bulbs +=
+                '<g class="ny-bulb-glow">' +
+                  '<circle cx="' + bx.toFixed(1) + '" cy="' + (by + 7).toFixed(1) + '" r="11" fill="' + col + '" opacity="0.22"/>' +
+                  '<rect x="' + (bx - 2.2).toFixed(1) + '" y="' + (by - 1).toFixed(1) + '" width="4.4" height="4" rx="1" fill="#1e293b"/>' +
+                  '<ellipse cx="' + bx.toFixed(1) + '" cy="' + (by + 7).toFixed(1) + '" rx="4" ry="5.8" fill="' + col + '"/>' +
+                  '<ellipse cx="' + (bx - 1.2).toFixed(1) + '" cy="' + (by + 5.5).toFixed(1) + '" rx="1.2" ry="2" fill="#ffffff" opacity="0.7"/>' +
+                '</g>';
+            });
+          }
+
+          return (
+            '<svg class="ny-garland-svg" viewBox="0 0 ' + totalW + ' 52" preserveAspectRatio="xMinYMin slice">' +
+              '<path d="' + pathD + '" fill="none" stroke="rgba(15,23,42,0.65)" stroke-width="2.2"/>' +
+              bulbs +
+            '</svg>'
+          );
         }
-      }
-    }
 
-    if (banner) {
-      if (getComputedStyle(banner).position === 'static') {
-        banner.style.position = 'relative';
-      }
-      banner.style.overflow = 'hidden';
-
-      // Гирлянда
-      var garland = document.createElement('div');
-      garland.className = 'ny-garland';
-      var bulbsCount = Math.max(14, Math.floor(banner.offsetWidth / 55));
-      for (var bIdx = 0; bIdx < bulbsCount; bIdx++) {
-        var bulb = document.createElement('span');
-        bulb.className = 'ny-bulb';
-        garland.appendChild(bulb);
-      }
-      banner.appendChild(garland);
-
-      // Снегопад только внутри шапки
-      var snow = document.createElement('div');
-      snow.className = 'ny-snow-layer';
-      for (var sIdx = 0; sIdx < 24; sIdx++) {
-        var flake = document.createElement('span');
-        flake.className = 'ny-flake';
-        flake.textContent = sIdx % 3 === 0 ? '❄' : '•';
-        flake.style.left = (Math.random() * 100) + '%';
-        flake.style.fontSize = (sIdx % 3 === 0 ? (9 + Math.random() * 6) : (6 + Math.random() * 5)) + 'px';
-        flake.style.animationDuration = (5 + Math.random() * 6) + 's';
-        flake.style.animationDelay = (-Math.random() * 10) + 's';
-        snow.appendChild(flake);
-      }
-      banner.appendChild(snow);
-
-      // Поздравление справа
-      var greet = document.createElement('div');
-      greet.className = 'ny-greeting';
-      greet.textContent = '✨ С наступающим 2027 годом!';
-      banner.appendChild(greet);
-      // Дед Мороз по нижнему краю шапки
-      var santaTrack = document.createElement('div');
-      santaTrack.className = 'ny-santa-track';
-     santaTrack.innerHTML =
-        '<div class="ny-santa">' +
-          '<svg class="ny-santa-svg" viewBox="0 0 48 56" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-            // Мешок с подарками за спиной
-            '<ellipse cx="14" cy="29" rx="8.5" ry="10.5" fill="#b45309" stroke="#78350f" stroke-width="1.2"/>' +
-            // Задняя нога
-            '<g class="ny-leg-back">' +
-              '<rect x="21" y="38" width="5.5" height="10" rx="2" fill="#991b1b"/>' +
-              '<rect x="20.5" y="46" width="8.5" height="4.5" rx="2" fill="#1e293b"/>' +
-            '</g>' +
-            // Передняя нога
-            '<g class="ny-leg-front">' +
-              '<rect x="21.5" y="38" width="5.5" height="10" rx="2" fill="#dc2626"/>' +
-              '<rect x="21" y="46" width="8.5" height="4.5" rx="2" fill="#0f172a"/>' +
-            '</g>' +
-            // Шуба
-            '<path d="M16 23 C16 19 31 19 31 23 L33 40 L14 40 Z" fill="#dc2626"/>' +
-            '<rect x="13" y="37.5" width="21" height="4" rx="2" fill="#ffffff"/>' +
-            // Ремень и пряжка
-            '<rect x="15" y="31.5" width="17" height="3.2" fill="#1e293b"/>' +
-            '<rect x="24" y="31" width="4.5" height="4.2" rx="0.8" fill="none" stroke="#facc15" stroke-width="1.4"/>' +
-            // Голова, лицо и борода
-            '<circle cx="25" cy="15" r="6" fill="#fde68a"/>' +
-            '<circle cx="28" cy="14" r="1" fill="#1e293b"/>' +
-            '<circle cx="26.5" cy="16.3" r="1.1" fill="#fca5a5"/>' +
-            '<path d="M21 16.5 Q26 25 32 17.5 Q29.5 15 26 16.5 Z" fill="#ffffff"/>' +
-            // Шапка
-            '<path d="M18 12 Q24 2 31 11 Z" fill="#dc2626"/>' +
-            '<rect x="17" y="10.2" width="14.5" height="3" rx="1.5" fill="#ffffff"/>' +
-            '<circle cx="17" cy="9" r="2.3" fill="#ffffff"/>' +
-            // Рука
-            '<g class="ny-arm-front">' +
-              '<rect x="22" y="23" width="4.8" height="11" rx="2.4" fill="#b91c1c"/>' +
-              '<circle cx="24.4" cy="34.5" r="2.4" fill="#ffffff"/>' +
-            '</g>' +
-          '</svg>' +
-        '</div>';
-      banner.appendChild(santaTrack);
-    }
-
-    // 2. Акцент на логотипе Solid HR.
-    var navItems = document.querySelectorAll('a, span, div, h1');
-    for (var j = 0; j < navItems.length; j++) {
-      var item = navItems[j];
-      if (item.children.length <= 2 && /Solid\s*HR/i.test(item.textContent || '') && item.textContent.trim().length < 20) {
-        if (!item.querySelector('.ny-logo-hat')) {
-          var hat = document.createElement('span');
-          hat.className = 'ny-logo-hat';
-          hat.textContent = '🎅';
-          item.insertBefore(hat, item.firstChild);
+        function buildSantaSvg() {
+          return (
+            '<svg class="ny-santa-svg" viewBox="0 0 60 66" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+              // Мягкая тень под ногами
+              '<ellipse cx="30" cy="62" rx="16" ry="2.6" fill="rgba(0,0,0,0.22)"/>' +
+              // Подарки, выглядывающие из мешка
+              '<rect x="9" y="19" width="7" height="7" rx="1" transform="rotate(-14 9 19)" fill="#38bdf8"/>' +
+              '<rect x="11.8" y="19" width="1.6" height="7" transform="rotate(-14 9 19)" fill="#fde047"/>' +
+              '<rect x="15" y="18" width="6.5" height="6.5" rx="1" transform="rotate(10 15 18)" fill="#facc15"/>' +
+              '<rect x="17.5" y="18" width="1.5" height="6.5" transform="rotate(10 15 18)" fill="#dc2626"/>' +
+              // Красный мешок с подарками за спиной
+              '<path d="M16 24 C6 25 4 38 11 45 C17 50 24 46 25 38 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1"/>' +
+              '<path d="M12 29 Q15 34 11 40" stroke="#991b1b" stroke-width="1.2" stroke-linecap="round"/>' +
+              // Задняя нога
+              '<g class="ny-leg-back">' +
+                '<rect x="26" y="44" width="6.5" height="12" rx="2.5" fill="#991b1b"/>' +
+                '<path d="M25.5 54 H34.5 Q37 54 37 57.5 Q37 59.5 34 59.5 H25.5 Z" fill="#1e293b"/>' +
+              '</g>' +
+              // Передняя нога
+              '<g class="ny-leg-front">' +
+                '<rect x="27" y="44" width="6.5" height="12" rx="2.5" fill="#dc2626"/>' +
+                '<path d="M26.5 54 H35.5 Q38 54 38 57.5 Q38 59.5 35 59.5 H26.5 Z" fill="#0f172a"/>' +
+              '</g>' +
+              // Шуба
+              '<path d="M21 26 C21 21 38 21 38 26 L41 47 L18 47 Z" fill="#dc2626"/>' +
+              // Белая меховая полоса по центру и по низу шубы
+              '<rect x="31" y="25" width="3.6" height="20" rx="1.8" fill="#ffffff" opacity="0.92"/>' +
+              '<rect x="17" y="44" width="25" height="4.8" rx="2.4" fill="#ffffff"/>' +
+              // Ремень и золотая пряжка
+              '<rect x="19.5" y="36.5" width="20" height="3.8" fill="#1e293b"/>' +
+              '<rect x="29.5" y="35.8" width="5.6" height="5.2" rx="1" fill="none" stroke="#facc15" stroke-width="1.6"/>' +
+              // Голова, лицо и пышная борода
+              '<circle cx="31" cy="17.5" r="7" fill="#fde68a"/>' +
+              '<circle cx="34.8" cy="16.2" r="1.15" fill="#1e293b"/>' +
+              '<circle cx="33.2" cy="18.8" r="1.4" fill="#fca5a5"/>' +
+              '<path d="M25.5 19.2 Q31.5 31 39 20.5 Q36 18 32 19.5 Z" fill="#ffffff"/>' +
+              '<path d="M30 20 Q34.5 22 38 19.8" stroke="#e2e8f0" stroke-width="1" stroke-linecap="round"/>' +
+              // Красная шапка с помпоном
+              '<path d="M23 14 Q29 2 38 12.5 Z" fill="#dc2626"/>' +
+              '<rect x="22" y="12" width="16.8" height="3.6" rx="1.8" fill="#ffffff"/>' +
+              '<circle cx="21.5" cy="10.5" r="2.8" fill="#ffffff"/>' +
+              // Рука
+              '<g class="ny-arm-front">' +
+                '<rect x="27.5" y="26.5" width="5.8" height="13" rx="2.9" fill="#b91c1c"/>' +
+                '<rect x="27" y="36.8" width="6.8" height="2.6" rx="1.3" fill="#ffffff"/>' +
+                '<circle cx="30.4" cy="40.8" r="2.8" fill="#991b1b"/>' +
+              '</g>' +
+            '</svg>'
+          );
         }
-        break;
-      }
-    }
-  }
 
-  // Ждём отрисовки React/JS-интерфейса
-  window.addEventListener('load', function () {
-    setTimeout(applyNewYearDecor, 300);
-    setTimeout(applyNewYearDecor, 1200);
-  });
-})();
-</script>
-<!-- === /Новогодний декор === -->
+        function applyNewYearDecor() {
+          // 1. Ищем тёмно-зелёную шапку кабинета
+          if (!document.querySelector('.ny-snow-layer')) {
+            var banner = null;
+            var blocks = document.querySelectorAll('header, section, div');
+            for (var i = 0; i < blocks.length; i++) {
+              var el = blocks[i];
+              if (el.offsetHeight < 120 || el.offsetWidth < 300) continue;
+              var bg = getComputedStyle(el).backgroundColor;
+              var m = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+              if (m) {
+                var r = +m[1], g = +m[2], b = +m[3];
+                if (g > r + 15 && g > b + 15 && g > 50) {
+                  banner = el;
+                  break;
+                }
+              }
+            }
+
+            if (banner) {
+              if (getComputedStyle(banner).position === 'static') {
+                banner.style.position = 'relative';
+              }
+              banner.style.overflow = 'hidden';
+
+              var garlandWrap = document.createElement('div');
+              garlandWrap.className = 'ny-garland-wrap';
+              garlandWrap.innerHTML = buildGarlandSvg();
+              banner.appendChild(garlandWrap);
+
+              var snow = document.createElement('div');
+              snow.className = 'ny-snow-layer';
+              var symbols = ['❄', '❅', '✻', '•'];
+              for (var sIdx = 0; sIdx < 40; sIdx++) {
+                var flake = document.createElement('span');
+                flake.className = 'ny-flake';
+                var sym = symbols[sIdx % symbols.length];
+                flake.textContent = sym;
+                flake.style.left = (Math.random() * 100) + '%';
+                flake.style.fontSize = (sym === '•' ? (6 + Math.random() * 4) : (12 + Math.random() * 10)) + 'px';
+                flake.style.opacity = (0.45 + Math.random() * 0.45).toFixed(2);
+                flake.style.animationDuration = (6 + Math.random() * 7) + 's';
+                flake.style.animationDelay = (-Math.random() * 12) + 's';
+                snow.appendChild(flake);
+              }
+              banner.appendChild(snow);
+
+              var greet = document.createElement('div');
+              greet.className = 'ny-greeting';
+              greet.textContent = '✨ С наступающим 2027 годом!';
+              banner.appendChild(greet);
+
+              var santaTrack = document.createElement('div');
+              santaTrack.className = 'ny-santa-track';
+              santaTrack.innerHTML = '<div class="ny-santa">' + buildSantaSvg() + '</div>';
+              banner.appendChild(santaTrack);
+            }
+          }
+
+          // 2. Красная шапочка Санты на логотипе Solid HR.
+          if (!document.querySelector('.ny-logo-hat')) {
+            var navItems = document.querySelectorAll('a, span, div, h1');
+            for (var j = 0; j < navItems.length; j++) {
+              var item = navItems[j];
+              if (item.children.length <= 2 && /Solid\s*HR/i.test(item.textContent || '') && item.textContent.trim().length < 20) {
+                var cs = getComputedStyle(item);
+                if (cs.position === 'static') item.style.position = 'relative';
+                if (cs.display === 'inline') item.style.display = 'inline-block';
+                var hat = document.createElement('span');
+                hat.className = 'ny-logo-hat';
+                hat.innerHTML =
+                  '<svg viewBox="0 0 28 22" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+                    '<path d="M4 16 Q12 1 24 12 L21 16 Z" fill="#dc2626"/>' +
+                    '<rect x="2" y="14.5" width="20" height="4.2" rx="2.1" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>' +
+                    '<circle cx="24.5" cy="12" r="2.8" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.6"/>' +
+                  '</svg>';
+                item.appendChild(hat);
+                break;
+              }
+            }
+          }
+        }
+
+        // Надёжное отслеживание отрисовки React (даже при долгой загрузке данных)
+        var root = document.getElementById('root') || document.body;
+        var observer = new MutationObserver(function () {
+          applyNewYearDecor();
+          if (document.querySelector('.ny-snow-layer') && document.querySelector('.ny-logo-hat')) {
+            observer.disconnect();
+          }
+        });
+        observer.observe(root, { childList: true, subtree: true });
+
+        window.addEventListener('load', function () {
+          applyNewYearDecor();
+          setTimeout(applyNewYearDecor, 500);
+        });
+      })();
+    </script>
+    <!-- === /Новогодний декор === -->
   </body>
 </html>
