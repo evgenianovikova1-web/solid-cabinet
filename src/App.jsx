@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { RefreshCw, ChevronDown, Send, AlertTriangle } from 'lucide-react';
+import { useI18n } from './i18n';
 
 // ============================================================================
 // НАСТРОЙКИ ПОДКЛЮЧЕНИЯ К GOOGLE ТАБЛИЦЕ (через Apps Script)
@@ -10,6 +11,11 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz-tFsTrpz3iqxIESVW1
 
 const POLL_MS = 12000;
 
+// Настраиваемые нормативы SLA в рабочих часах (Пн–Пт, 8 ч/день):
+// 16 р.ч. = 2 раб. дня, 24 р.ч. = 3 раб. дня, 48 р.ч. = 6 раб. дней.
+const SLA_LIMIT_RECRUITER_HOURS = 24;
+const SLA_LIMIT_CLIENT_HOURS = 48;
+
 // ============================================================================
 // JSONP: единственный способ, который стабильно работает с Apps Script из браузера (без CORS)
 // ============================================================================
@@ -18,12 +24,14 @@ function jsonp(params, timeoutMs = 45000) {
     const cb = 'solid_cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
     const s = document.createElement('script');
     let done = false;
-    let timer = null;
+    let timer;
     const end = (r) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      // Заглушка: запоздавший ответ после таймаута не должен давать ReferenceError.
+      window[cb] = () => {};
+      setTimeout(() => { try { delete window[cb]; } catch (e) { window[cb] = undefined; } }, 120000);
       if (s.parentNode) s.parentNode.removeChild(s);
       resolve(r);
     };
@@ -31,7 +39,7 @@ function jsonp(params, timeoutMs = 45000) {
     window[cb] = end;
     s.onerror = () => end({ ok: false, error: 'network' });
     const q = Object.keys(params)
-      .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(params[k]))
+      .map((k) => encodeURIComponent(k) + '=' + encodeURIComponent(String(params[k])))
       .join('&');
     s.src = `${SCRIPT_URL}?client=1&${q}&callback=${cb}&_t=${Date.now()}`;
     document.body.appendChild(s);
@@ -76,13 +84,242 @@ const SHORT_STAGE = {
 };
 
 const isReject = (s) => /^отказ/i.test(String(s || ''));
+const isFinalStage = (s) => /^(оффер|вышел)/i.test(String(s || ''));
+const isPausedStage = (s) => /пауз|холд|on_hold/i.test(String(s || ''));
+const isClientStage = (s) => {
+  const str = String(s || '');
+  if (/рекрутер|recruiter/i.test(str)) return false;
+  return /клиент|соглас|интервью|решени|client_review/i.test(str);
+};
+
+// ============================================================================
+// АВТОМАТИЧЕСКИЙ РАСЧЁТ SLA ПО ДАТЕ ЭТАПА + АНИМИРОВАННЫЙ ЧЕЛОВЕЧЕК
+// ============================================================================
+const SLA_ANIM_CSS = `
+@keyframes solidDigArm {
+  0%, 100% { transform: rotate(0deg); }
+  45% { transform: rotate(-28deg); }
+  70% { transform: rotate(10deg); }
+}
+@keyframes solidDigDirt {
+  0%, 35% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  55% { opacity: 1; transform: translate(2.5px, -3.5px) scale(1); }
+  100% { opacity: 0; transform: translate(4.5px, -1px) scale(0.4); }
+}
+@keyframes solidAlertPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.18); opacity: 0.7; }
+}
+.solid-dig-arm { transform-origin: 9px 10px; animation: solidDigArm 1.3s ease-in-out infinite; }
+.solid-dig-arm-fast { transform-origin: 9px 10px; animation: solidDigArm 0.65s ease-in-out infinite; }
+.solid-dig-dirt { animation: solidDigDirt 1.3s ease-out infinite; }
+.solid-dig-dirt-fast { animation: solidDigDirt 0.65s ease-out infinite; }
+.solid-alert-pulse { transform-origin: 16px 5px; animation: solidAlertPulse 1.1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .solid-dig-arm, .solid-dig-arm-fast, .solid-dig-dirt,
+  .solid-dig-dirt-fast, .solid-alert-pulse { animation: none; }
+  .solid-dig-dirt, .solid-dig-dirt-fast { opacity: 0; }
+}
+`;
+
+function SlaWorkerIcon({ state }) {
+  if (state === 'working' || state === 'hurry') {
+    const fast = state === 'hurry';
+    return (
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" className="shrink-0" aria-hidden="true">
+        {/* Земля / холмик */}
+        <path d="M2 17.5H18" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.45" />
+        <path d="M12.5 17.5C13.2 15.6 15.8 15.6 16.5 17.5" fill="currentColor" opacity="0.28" />
+        {/* Человечек: голова и туловище */}
+        <circle cx="7.5" cy="5.2" r="2.1" fill="currentColor" />
+        <path d="M7.5 7.8V12.8M7.5 12.8L5.4 16.8M7.5 12.8L9.6 16.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        {/* Рука и лопата (копает!) */}
+        <g className={fast ? 'solid-dig-arm-fast' : 'solid-dig-arm'}>
+          <path d="M7.5 9.2L11.2 11.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+          <path d="M9.6 10.4L14.2 15" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
+          <path d="M13.5 14.3L16 14.9L14.7 16.9L12.9 15.5Z" fill="currentColor" />
+        </g>
+        {/* Крошка земли, вылетающая из-под лопаты */}
+        <circle cx="14.5" cy="13.2" r="1" fill="currentColor" className={fast ? 'solid-dig-dirt-fast' : 'solid-dig-dirt'} />
+      </svg>
+    );
+  }
+
+  if (state === 'overdue') {
+    return (
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" className="shrink-0" aria-hidden="true">
+        <circle cx="8" cy="5.5" r="2.1" fill="currentColor" />
+        <path d="M8 8.2V13M8 13L5.8 17M8 13L10.2 17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        {/* Руки вверх — «нужно внимание!» */}
+        <path d="M8 9.6L4.6 7.4M8 9.6L11.4 7.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <g className="solid-alert-pulse">
+          <path d="M15.8 3.2V7.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          <circle cx="15.8" cy="9.6" r="1" fill="currentColor" />
+        </g>
+      </svg>
+    );
+  }
+
+  if (state === 'done') {
+    return (
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
+        <path d="M3.2 8.4L6.4 11.6L12.8 4.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+
+  if (state === 'paused') {
+    return (
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
+        <path d="M5.5 4V12M10.5 4V12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  return null;
+}
+
+function parseStageDate(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim();
+
+  // Строгий формат ДД.ММ.ГГГГ (с опциональным ЧЧ:ММ)
+  const ruMatch = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?$/);
+  if (ruMatch) {
+    const day = Number(ruMatch[1]);
+    const month = Number(ruMatch[2]) - 1;
+    const year = Number(ruMatch[3]);
+    const hour = ruMatch[4] !== undefined ? Number(ruMatch[4]) : 9;
+    const minute = ruMatch[5] !== undefined ? Number(ruMatch[5]) : 0;
+    const d = new Date(year, month, day, hour, minute, 0);
+    if (d.getFullYear() === year && d.getMonth() === month && d.getDate() === day) {
+      return d;
+    }
+    return null;
+  }
+
+  // Строгий ISO-формат ГГГГ-ММ-ДД
+  if (/^\d{4}-\d{2}-\d{2}(?:[T\s]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(s)) {
+    const iso = new Date(s);
+    return Number.isNaN(iso.getTime()) ? null : iso;
+  }
+
+  return null;
+}
+
+function calcWorkingHours(startDate, now = new Date()) {
+  if (!startDate || startDate >= now) return 0;
+  const WORK_START = 9;
+  const WORK_END = 17; // 8 рабочих часов в день (Пн–Пт)
+  let totalHours = 0;
+
+  const cursor = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+  const endDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let guard = 0;
+
+  while (cursor <= endDay && guard < 400) {
+    guard++;
+    const dow = cursor.getDay();
+    if (dow !== 0 && dow !== 6) {
+      const dayStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), WORK_START, 0, 0);
+      const dayEnd = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate(), WORK_END, 0, 0);
+      const from = startDate > dayStart ? startDate : dayStart;
+      const to = now < dayEnd ? now : dayEnd;
+      if (to > from) {
+        totalHours += (to.getTime() - from.getTime()) / 3600000;
+      }
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return Math.max(0, Math.round(totalHours));
+}
+
+function getSlaBadge(candidate, t, locale, now = new Date()) {
+  // 1. Приоритет: если в Google Таблице уже задано своё значение SLA (не пусто и не «—»), показываем его
+  const sheetSla = String(candidate?.sla || '').trim();
+  if (sheetSla && sheetSla !== '—' && sheetSla !== '-') {
+    const isOverdueText = /просроч|overdue|\+/i.test(sheetSla);
+    return {
+      state: isOverdueText ? 'overdue' : 'sheet',
+      text: sheetSla,
+      className: isOverdueText ? 'bg-[#FEE2E2] text-[#991B1B]' : 'bg-[#F0F1F1] text-[#444]',
+      tooltip: locale === 'en' ? 'SLA value from recruitment tracker' : 'Значение SLA из таблицы подбора',
+    };
+  }
+
+  const status = candidate?.status || '';
+  if (isReject(status) || isFinalStage(status)) {
+    return {
+      state: 'done',
+      text: t('sla.completed'),
+      className: 'bg-[#F0F1F1] text-[#6B6F6E]',
+      tooltip: locale === 'en' ? 'Stage closed' : 'Этап завершён',
+    };
+  }
+  if (isPausedStage(status)) {
+    return {
+      state: 'paused',
+      text: t('sla.paused'),
+      className: 'bg-[#F0F1F1] text-[#6B6F6E]',
+      tooltip: locale === 'en' ? 'SLA timer is paused' : 'Отсчёт SLA приостановлен',
+    };
+  }
+
+  const parsedDate = parseStageDate(candidate?.date);
+  if (!parsedDate) {
+    return {
+      state: 'none',
+      text: t('table.noData'),
+      className: 'text-[#6B6F6E]',
+      tooltip: '',
+    };
+  }
+
+  const clientSide = isClientStage(status);
+  const limit = clientSide ? SLA_LIMIT_CLIENT_HOURS : SLA_LIMIT_RECRUITER_HOURS;
+  const limitDays = Math.round(limit / 8);
+  const elapsed = calcWorkingHours(parsedDate, now);
+
+  if (elapsed > limit) {
+    const overdue = elapsed - limit;
+    return {
+      state: 'overdue',
+      text: t('sla.overdueBadge', { overdue }),
+      className: 'bg-[#FEE2E2] text-[#991B1B]',
+      tooltip: locale === 'en'
+        ? `Overdue by ${overdue} working hrs (limit: ${limitDays} bus. days). ${clientSide ? 'Owner: awaiting client decision.' : 'Owner: in progress with recruiter.'}`
+        : `Просрочка +${overdue} раб. ч (норматив: ${limitDays} раб. дн.). ${clientSide ? 'Ответственный: ожидает решения заказчика.' : 'Ответственный: в работе у рекрутёра.'}`,
+    };
+  }
+
+  if (elapsed >= limit * 0.75) {
+    const remaining = Math.max(1, limit - elapsed);
+    return {
+      state: 'hurry',
+      text: t('sla.warningBadge', { remaining }),
+      className: 'bg-[#FEF9C3] text-[#854D0E]',
+      tooltip: locale === 'en'
+        ? `~${remaining} working hrs left (limit: ${limitDays} bus. days, Mon–Fri).`
+        : `Осталось ~${remaining} раб. ч (норматив: ${limitDays} раб. дн., Пн–Пт).`,
+    };
+  }
+
+  return {
+    state: 'working',
+    text: t('sla.onTrackBadge', { elapsed, limit }),
+    className: 'bg-[#DCFCE7] text-[#166534]',
+    tooltip: locale === 'en'
+      ? `On track (${elapsed} of ${limit} working hrs / ${limitDays} bus. days, Mon–Fri).`
+      : `В рамках регламента (${elapsed} из ${limit} раб. ч / ${limitDays} раб. дн., Пн–Пт).`,
+  };
+}
 
 function stageTone(status) {
   const s = String(status || '').toLowerCase();
   if (isReject(s)) return 'bg-[#F3E6E6] text-[#9B2C2C]';
   if (/оффер|вышел/.test(s)) return 'bg-[#E3F1E4] text-[#035A07]';
-  if (/соглас|интервью|решени/.test(s)) return 'bg-[#E1F2F0] text-[#0E8C7F]';
-  if (/оценк|скрининг/.test(s)) return 'bg-[#FBF0DC] text-[#8A5A14]';
+  if (isClientStage(s)) return 'bg-[#E1F2F0] text-[#0E8C7F]';
+  if (/оценк|скрининг|интервью/.test(s)) return 'bg-[#FBF0DC] text-[#8A5A14]';
   return 'bg-[#F0F1F1] text-[#444]';
 }
 
@@ -98,12 +335,13 @@ const ERR_TEXT = {
   not_found: 'Встреча не найдена.',
   when_required: 'Укажите, когда вам удобно.',
 };
-const errText = (c) => ERR_TEXT[c] || 'Не удалось выполнить запрос.';
+const errText = (c) => ERR_TEXT[c || ''] || 'Не удалось выполнить запрос.';
 
 export default function App() {
+  const { locale, setLocale, t, translateStage } = useI18n();
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const token = (params.get('token') || '').trim();
-  const [portal, setPortal] = useState(null); // { vacancies, meetings }
+  const [portal, setPortal] = useState(null); // { company, vacancies, meetings }
   const [analytics, setAnalytics] = useState(null);
   const [portalErr, setPortalErr] = useState('');
   const [analyticsErr, setAnalyticsErr] = useState('');
@@ -134,6 +372,13 @@ export default function App() {
       link.href = 'https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap';
       document.head.appendChild(link);
     }
+    const animId = 'solid-hr-sla-anim';
+    if (!document.getElementById(animId)) {
+      const style = document.createElement('style');
+      style.id = animId;
+      style.textContent = SLA_ANIM_CSS;
+      document.head.appendChild(style);
+    }
   }, []);
 
   // ------------------------------------------------------------- загрузка данных
@@ -163,8 +408,10 @@ export default function App() {
     let added = 0;
     const fresh = [];
     (list || []).forEach((m) => {
-      if (!m || seen.current[m.id]) return;
-      seen.current[m.id] = true;
+      if (!m) return;
+      const key = String(m.id ?? `${m.ts}|${m.from}|${m.text}`);
+      if (seen.current[key]) return;
+      seen.current[key] = true;
       fresh.push(m);
       added++;
     });
@@ -180,43 +427,56 @@ export default function App() {
       busy = true;
       const r = await jsonp({ token, action: 'chat_get', since: lastTs.current }, 20000);
       busy = false;
-      if (r && r.ok) mergeMessages(r.messages, true);
+      if (!stop && r && r.ok) mergeMessages(r.messages, true);
     };
+    const onVisible = () => { if (!document.hidden) poll(); };
     poll();
-    const t = setInterval(poll, POLL_MS);
-    return () => { stop = true; clearInterval(t); };
+    const tmr = setInterval(poll, POLL_MS);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      stop = true;
+      clearInterval(tmr);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [token, mergeMessages]);
 
   useEffect(() => {
     if (chatBox.current) chatBox.current.scrollTop = chatBox.current.scrollHeight;
   }, [messages]);
 
+  const [sending, setSending] = useState(false);
+  const noteTimer = useRef(null);
+
   const sendMessage = async (e) => {
     e.preventDefault();
     const text = draft.trim();
-    if (!text) return;
+    if (!text || sending || !token) return;
+    setSending(true);
     setChatNote('Отправляю…');
     const r = await jsonp({ token, action: 'chat_send', text }, 20000);
+    setSending(false);
     if (r && r.ok) {
       setDraft('');
       if (r.message) mergeMessages([r.message], false);
       setChatNote('Сообщение отправлено рекрутёру');
     } else setChatNote(errText(r && r.error));
-    setTimeout(() => setChatNote(''), 3500);
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setChatNote(''), 3500);
   };
 
   // ------------------------------------------------------------- встречи
   const replyMeeting = async (id, reply, when = '', comment = '') => {
+    if (busyMeeting) return;
     setBusyMeeting(id);
     const r = await jsonp({ token, action: 'meeting', id, reply, when, comment }, 30000);
     setBusyMeeting('');
-    if (!(r && r.ok)) alert(errText(r && r.error));
-    setProposeId(null); setPropWhen(''); setPropComment('');
+    if (r && r.ok) { setProposeId(null); setPropWhen(''); setPropComment(''); }
+    else alert(errText(r && r.error));
     loadPortal();
   };
 
   // ------------------------------------------------------------- производные данные
-  const vacancies = portal?.vacancies || [];
+  const vacancies = useMemo(() => portal?.vacancies || [], [portal]);
   const meetings = portal?.meetings || [];
 
   const vacancyNames = useMemo(() => [...new Set(vacancies.map((v) => v.vacancy))], [vacancies]);
@@ -239,11 +499,10 @@ export default function App() {
 
   const totalCandidates = shownVacancies.reduce((a, v) => a + (v.candidates || []).length, 0);
   const totalRejects = shownVacancies.reduce((a, v) => a + (v.candidates || []).filter((c) => isReject(c.status)).length, 0);
-     const isFinal = (s) => /^(оффер|вышел)/i.test(String(s || ''));
   const finalCount = shownVacancies.reduce(
-    (a, v) => a + (v.candidates || []).filter((c) => isFinal(c.status)).length, 0);
+    (a, v) => a + (v.candidates || []).filter((c) => isFinalStage(c.status)).length, 0);
   const waitingClient = shownVacancies.reduce(
-    (a, v) => a + (v.candidates || []).filter((c) => !isReject(c.status) && /соглас|интервью|решени/i.test(c.status)).length, 0);
+    (a, v) => a + (v.candidates || []).filter((c) => !isReject(c.status) && isClientStage(c.status)).length, 0);
   const inWork = totalCandidates - totalRejects - finalCount;
   const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
@@ -268,40 +527,58 @@ export default function App() {
             Solid <span className="text-[#0E8C7F]">HR.</span>
           </div>
           <nav className="hidden sm:flex items-center gap-7 text-sm">
-            <button type="button" onClick={() => scrollTo('candidates')} className="hover:text-[#035A07]">Кандидаты</button>
-            <button type="button" onClick={() => scrollTo('chat')} className="hover:text-[#035A07]">Чат</button>
-            <button type="button" onClick={() => scrollTo('analytics')} className="hover:text-[#035A07]">Аналитика</button>
+            <button type="button" onClick={() => scrollTo('candidates')} className="hover:text-[#035A07]">{t('nav.candidates')}</button>
+            <button type="button" onClick={() => scrollTo('chat')} className="hover:text-[#035A07]">{t('nav.chat')}</button>
+            <button type="button" onClick={() => scrollTo('analytics')} className="hover:text-[#035A07]">{t('nav.analytics')}</button>
           </nav>
-          <button
-            type="button"
-            onClick={refreshAll}
-            disabled={loading}
-            className="inline-flex items-center gap-2 text-sm px-4 py-2 bg-[#035A07] text-white hover:bg-[#024605] disabled:opacity-60"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Обновить
-          </button>
+          <div className="flex items-center gap-2">
+            <div className="inline-flex items-center p-0.5 rounded border border-[#B8C2BB]/40 bg-[#035A07]/15 text-xs">
+              {['ru', 'en'].map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setLocale(code)}
+                  className={`px-2.5 py-1.5 rounded-[3px] uppercase font-medium tracking-wider transition-all ${
+                    locale === code
+                      ? 'bg-[#035A07] text-white'
+                      : 'opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  {code}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={refreshAll}
+              disabled={loading}
+              className="inline-flex items-center gap-2 text-sm px-4 py-2 bg-[#035A07] text-white hover:bg-[#024605] disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+              {t('nav.refresh')}
+            </button>
+          </div>
         </div>
       </header>
 
       {/* Hero */}
       <section className="bg-[#035A07] text-white">
         <div className="max-w-5xl mx-auto px-5 sm:px-8 py-12">
-          <p className="text-[11px] uppercase tracking-[0.2em] opacity-80">Кабинет заказчика</p>
-          <h1 className="text-3xl sm:text-5xl font-light mt-3">{portal?.company || 'Загрузка…'}</h1>
+          <p className="text-[11px] uppercase tracking-[0.2em] opacity-80">{t('header.portalLabel')}</p>
+          <h1 className="text-3xl sm:text-5xl font-light mt-3">{portal?.company || (portalErr ? 'Solid HR' : 'Загрузка…')}</h1>
           <p className="text-sm opacity-80 mt-4">
             {portal
-              ? `Обновлено: ${vacancies[0]?.updated || '—'}`
+              ? t('header.updatedAt', { date: vacancies[0]?.updated || t('table.noData') })
               : portalErr
               ? errText(portalErr)
               : 'Загружаем данные из таблицы…'}
           </p>
 
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-6">
-            <div><p className="text-3xl font-light">{totalCandidates}</p><p className="text-xs opacity-80 mt-1">Всего кандидатов</p></div>
-            <div><p className="text-3xl font-light">{inWork}</p><p className="text-xs opacity-80 mt-1">В работе</p></div>
-            <div><p className="text-3xl font-light">{waitingClient + finalCount}</p><p className="text-xs opacity-80 mt-1">У вас / финал</p></div>
-            <div><p className="text-3xl font-light">{totalRejects}</p><p className="text-xs opacity-80 mt-1">Отказы</p></div>
+            <div><p className="text-3xl font-light">{totalCandidates}</p><p className="text-xs opacity-80 mt-1">{t('kpi.totalCandidates')}</p></div>
+            <div><p className="text-3xl font-light">{inWork}</p><p className="text-xs opacity-80 mt-1">{t('kpi.inProgress')}</p></div>
+            <div><p className="text-3xl font-light">{waitingClient + finalCount}</p><p className="text-xs opacity-80 mt-1">{t('kpi.clientFinal')}</p></div>
+            <div><p className="text-3xl font-light">{totalRejects}</p><p className="text-xs opacity-80 mt-1">{t('kpi.rejected')}</p></div>
           </div>
         </div>
       </section>
@@ -322,7 +599,7 @@ export default function App() {
               onChange={(e) => setSelectedVacancy(e.target.value)}
               className="appearance-none bg-[#F6F7F8] border border-[#B8C2BB] text-sm pl-4 pr-9 py-2.5 outline-none cursor-pointer"
             >
-              <option value="__all__">Все вакансии</option>
+              <option value="__all__">{t('filters.allVacancies')}</option>
               {vacancyNames.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
             <ChevronDown className="w-4 h-4 text-[#6B6F6E] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -408,9 +685,9 @@ export default function App() {
         <section id="candidates" className="pt-14">
           <div className="flex gap-7 text-sm border-b border-[#E5E7E6] mb-4">
             {[
-              ['all', 'Все кандидаты'],
-              ['active', 'В работе'],
-              ['reject', 'Отказы'],
+              ['all', t('filters.tabAll')],
+              ['active', t('filters.tabInProgress')],
+              ['reject', t('filters.tabRejected')],
             ].map(([key, label]) => (
               <button
                 key={key}
@@ -432,31 +709,40 @@ export default function App() {
               <details key={`${v.company}-${v.vacancy}-${i}`} open={i === 0} className="border border-[#E5E7E6] mb-4">
                 <summary className="cursor-pointer select-none px-4 py-3 bg-[#F6F7F8] flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{v.vacancy}</span>
-                  <span className="text-xs text-[#6B6F6E]">Показано: {list.length} из {(v.candidates || []).length}</span>
+                  <span className="text-xs text-[#6B6F6E]">{t('filters.shownCount', { shown: list.length, total: (v.candidates || []).length })}</span>
                 </summary>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-left text-[11px] uppercase tracking-wider text-[#6B6F6E] border-b border-[#E5E7E6]">
-                        <th className="px-4 py-2 font-normal">Кандидат</th>
-                        <th className="px-4 py-2 font-normal">Этап</th>
-                        <th className="px-4 py-2 font-normal">Дата этапа</th>
-                        <th className="px-4 py-2 font-normal">SLA</th>
-                        <th className="px-4 py-2 font-normal">Комментарий рекрутёра</th>
+                        <th className="px-4 py-2 font-normal">{t('table.candidate')}</th>
+                        <th className="px-4 py-2 font-normal">{t('table.stage')}</th>
+                        <th className="px-4 py-2 font-normal">{t('table.stageDate')}</th>
+                        <th className="px-4 py-2 font-normal">{t('table.sla')}</th>
+                        <th className="px-4 py-2 font-normal">{t('table.recruiterComment')}</th>
                       </tr>
                     </thead>
                     <tbody>
                       {list.length === 0 ? (
                         <tr><td colSpan={5} className="px-4 py-6 text-center text-[#6B6F6E]">Нет кандидатов в выбранном фильтре</td></tr>
-                      ) : list.map((c, k) => (
-                        <tr key={k} className="border-b border-[#EEF0EF]">
-                          <td className="px-4 py-3 font-medium">{c.fio}</td>
-                          <td className="px-4 py-3"><span className={`text-xs px-2 py-1 ${stageTone(c.status)}`}>{c.status}</span></td>
-                          <td className="px-4 py-3 text-[#6B6F6E] whitespace-nowrap">{c.date}</td>
-                          <td className="px-4 py-3 whitespace-nowrap">{c.sla || '—'}</td>
-                          <td className="px-4 py-3 text-[#444] max-w-sm">{c.note || '—'}</td>
-                        </tr>
-                      ))}
+                      ) : list.map((c, k) => {
+                        const sla = getSlaBadge(c, t, locale);
+                        return (
+                          <tr key={k} className="border-b border-[#EEF0EF]">
+                            <td className="px-4 py-3 font-medium">{c.fio}</td>
+                            <td className="px-4 py-3"><span className={`text-xs px-2 py-1 ${stageTone(c.status)}`}>{translateStage(c.status)}</span></td>
+                            <td className="px-4 py-3 text-[#6B6F6E] whitespace-nowrap">{c.date}</td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span title={sla.tooltip} className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded ${sla.className}`}>
+                                <SlaWorkerIcon state={sla.state} />
+                                <span>{sla.text}</span>
+                                {sla.tooltip && <span className="sr-only">{sla.tooltip}</span>}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-[#444] max-w-sm">{c.note || t('table.noData')}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -467,7 +753,7 @@ export default function App() {
 
         {/* Чат */}
         <section id="chat" className="pt-16">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#6B6F6E]">Чат с рекрутёром</p>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#6B6F6E]">{t('nav.chat')}</p>
           <div ref={chatBox} className="mt-4 max-h-80 overflow-y-auto space-y-3 border border-[#E5E7E6] p-4">
             {messages.length === 0 && <p className="text-sm text-[#6B6F6E] text-center py-6">Сообщений пока нет.</p>}
             {messages.map((m) => (
@@ -487,7 +773,7 @@ export default function App() {
               placeholder="Напишите сообщение рекрутёру…"
               className="flex-1 border-b border-[#B8C2BB] focus:border-[#111111] outline-none py-2 text-sm"
             />
-            <button type="submit" className="inline-flex items-center gap-2 text-sm px-5 py-2 border border-[#111111] hover:bg-[#111111] hover:text-white">
+            <button type="submit" disabled={sending} className="disabled:opacity-60 inline-flex items-center gap-2 text-sm px-5 py-2 border border-[#111111] hover:bg-[#111111] hover:text-white">
               <Send className="w-3.5 h-3.5" /> Отправить
             </button>
           </form>
@@ -496,15 +782,15 @@ export default function App() {
 
         {/* Аналитика */}
         <section id="analytics" className="pt-16">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#6B6F6E]">Аналитика подбора</p>
-<select
-  value={selectedVacancy}
-  onChange={(e) => setSelectedVacancy(e.target.value)}
-  className="mt-3 appearance-none bg-[#F6F7F8] border border-[#B8C2BB] text-sm pl-4 pr-9 py-2 outline-none cursor-pointer"
->
-  <option value="__all__">Все вакансии</option>
-  {vacancyNames.map((n) => <option key={n} value={n}>{n}</option>)}
-</select>
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#6B6F6E]">{t('nav.analytics')}</p>
+          <select
+            value={selectedVacancy}
+            onChange={(e) => setSelectedVacancy(e.target.value)}
+            className="mt-3 appearance-none bg-[#F6F7F8] border border-[#B8C2BB] text-sm pl-4 pr-9 py-2 outline-none cursor-pointer"
+          >
+            <option value="__all__">{t('filters.allVacancies')}</option>
+            {vacancyNames.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
           {analyticsErr && (
             <div className="mt-4 p-4 border-l-2 border-[#D9962B] bg-[#F6F7F8] text-sm flex items-center justify-between gap-4">
               <span>Аналитику не удалось загрузить: {errText(analyticsErr)}</span>
@@ -512,16 +798,16 @@ export default function App() {
             </div>
           )}
           {!stats && !analyticsErr && (
-  <p className="py-10 text-[#6B6F6E]">
-    {analytics ? 'По этой вакансии пока нет данных' : 'Считаем данные…'}
-  </p>
-)}
+            <p className="py-10 text-[#6B6F6E]">
+              {analytics ? 'По этой вакансии пока нет данных' : 'Считаем данные…'}
+            </p>
+          )}
 
           {stats && (
             <>
               <h2 className="text-2xl sm:text-3xl font-light mt-2">{stats.vacancy}</h2>
               <p className="text-xs text-[#6B6F6E] mt-1">
-                {stats.since ? `В работе с ${stats.since} (${stats.daysOpen} дн.) · ` : ''}Обновлено: {analytics.generated}
+                {stats.since ? `В работе с ${stats.since} (${stats.daysOpen} дн.) · ` : ''}{t('header.updatedAt', { date: analytics.generated })}
               </p>
 
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-6 py-8 border-b border-[#E5E7E6]">
@@ -542,12 +828,12 @@ export default function App() {
               {/* Воронка */}
               <div className="py-10 border-b border-[#E5E7E6] space-y-3">
                 <p className="text-[11px] uppercase tracking-[0.2em] text-[#6B6F6E] mb-4">Воронка и конверсия</p>
-                {(stats.funnel || []).map((row, idx) => (
+                {(stats.funnel || []).map((row) => (
                   <div key={row.stage} className="grid grid-cols-12 items-center gap-3 text-sm">
                     <div className="col-span-5 sm:col-span-3 truncate">{SHORT_STAGE[row.stage] || row.stage}</div>
                     <div className="col-span-4 sm:col-span-6">
                       <div className="h-2.5 bg-[#F6F7F8]">
-                        <div className={idx >= 5 ? 'h-full bg-[#035A07]' : 'h-full bg-[#0E8C7F]'}
+                        <div className={/оффер|вышел/i.test(String(row.stage)) ? 'h-full bg-[#035A07]' : 'h-full bg-[#0E8C7F]'}
                           style={{ width: `${row.count > 0 ? Math.max(2, Math.round((row.count / maxFunnel) * 100)) : 0}%` }} />
                       </div>
                     </div>
@@ -625,7 +911,7 @@ export default function App() {
 
               <p className="text-xs text-[#6B6F6E] pt-6 border-t border-[#E5E7E6] leading-relaxed">
                 {analytics.journalSince ? `Журнал этапов ведётся с ${analytics.journalSince}: конверсия и сроки уточняются по мере накопления данных. ` : ''}
-                Персональные данные кандидатов скрыты.
+                В аналитике персональные данные кандидатов скрыты.
               </p>
             </>
           )}
@@ -633,7 +919,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-[#E5E7E6] py-8 text-center text-xs text-[#6B6F6E]">
-        Solid HR · Кабинет клиента
+        Solid HR · {t('header.portalLabel')}
       </footer>
     </div>
   );

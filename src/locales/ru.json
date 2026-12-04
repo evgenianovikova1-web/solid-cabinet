@@ -1,0 +1,10 @@
+{
+  "nav": { "candidates": "Кандидаты", "chat": "Чат", "analytics": "Аналитика", "refresh": "Обновить", "logout": "Выйти" },
+  "header": { "portalLabel": "КАБИНЕТ ЗАКАЗЧИКА", "updatedAt": "Обновлено: {{date}}", "seasonalGreeting": "С наступающим 2027 годом!" },
+  "kpi": { "totalCandidates": "Всего кандидатов", "inProgress": "В работе", "clientFinal": "У вас / финал", "rejected": "Отказы" },
+  "filters": { "allVacancies": "Все вакансии", "tabAll": "Все кандидаты", "tabInProgress": "В работе", "tabRejected": "Отказы", "shownCount": "Показано: {{shown}} из {{total}}" },
+  "table": { "candidate": "Кандидат", "stage": "Этап", "stageDate": "Дата этапа", "sla": "SLA", "recruiterComment": "Комментарий рекрутёра", "noData": "—" },
+  "stages": { "cv_screened": "Отобран по резюме", "recruiter_interview": "Интервью с рекрутером", "client_review": "На рассмотрении у заказчика", "offer": "Выставлен оффер", "hired": "Вышел на работу", "rejected": "Отклонён", "on_hold": "Вакансия на паузе" },
+  "sla": { "onTrackBadge": "{{elapsed}} ч / {{limit}} ч", "warningBadge": "Осталось {{remaining}} ч", "overdueBadge": "+{{overdue}} ч просрочки", "paused": "На паузе", "completed": "Завершён" },
+  "demo": { "bannerTitle": "Вы просматриваете интерактивную демо-версию кабинета Solid HR", "bannerCta": "Запустить подбор с таким кабинетом" }
+}

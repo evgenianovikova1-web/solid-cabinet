@@ -1,0 +1,10 @@
+{
+  "nav": { "candidates": "Candidates", "chat": "Chat", "analytics": "Analytics", "refresh": "Refresh", "logout": "Log out" },
+  "header": { "portalLabel": "CLIENT PORTAL", "updatedAt": "Updated: {{date}}", "seasonalGreeting": "Happy New Year 2027!" },
+  "kpi": { "totalCandidates": "Total Candidates", "inProgress": "In Progress", "clientFinal": "Client Review / Final", "rejected": "Declined" },
+  "filters": { "allVacancies": "All Vacancies", "tabAll": "All Candidates", "tabInProgress": "In Progress", "tabRejected": "Declined", "shownCount": "Showing: {{shown}} of {{total}}" },
+  "table": { "candidate": "Candidate", "stage": "Stage", "stageDate": "Stage Date", "sla": "SLA", "recruiterComment": "Recruiter Comment", "noData": "—" },
+  "stages": { "cv_screened": "CV Screened", "recruiter_interview": "Recruiter Interview", "client_review": "Client Review", "offer": "Offer Extended", "hired": "Hired", "rejected": "Rejected", "on_hold": "Vacancy On Hold" },
+  "sla": { "onTrackBadge": "{{elapsed}}h / {{limit}}h", "warningBadge": "{{remaining}}h left", "overdueBadge": "+{{overdue}}h overdue", "paused": "Paused", "completed": "Completed" },
+  "demo": { "bannerTitle": "You are viewing the interactive demo of the Solid HR Client Portal", "bannerCta": "Launch hiring with this portal" }
+}
