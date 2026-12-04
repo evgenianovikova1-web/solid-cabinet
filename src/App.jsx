@@ -12,9 +12,9 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz-tFsTrpz3iqxIESVW1
 const POLL_MS = 12000;
 
 // Настраиваемые нормативы SLA в рабочих часах (Пн–Пт, 8 ч/день):
-// 16 р.ч. = 2 раб. дня, 24 р.ч. = 3 раб. дня, 48 р.ч. = 6 раб. дней.
-const SLA_LIMIT_RECRUITER_HOURS = 24;
-const SLA_LIMIT_CLIENT_HOURS = 48;
+// 16 р.ч. = 2 раб. дня, 40 р.ч. = 5 раб. дня, 80 р.ч. = 10 раб. дней.
+const SLA_LIMIT_RECRUITER_HOURS = 40;
+const SLA_LIMIT_CLIENT_HOURS = 80;
 
 // ============================================================================
 // JSONP: единственный способ, который стабильно работает с Apps Script из браузера (без CORS)
