@@ -501,8 +501,6 @@ export default function App() {
   const totalRejects = shownVacancies.reduce((a, v) => a + (v.candidates || []).filter((c) => isReject(c.status)).length, 0);
   const finalCount = shownVacancies.reduce(
     (a, v) => a + (v.candidates || []).filter((c) => isFinalStage(c.status)).length, 0);
-  const waitingClient = shownVacancies.reduce(
-    (a, v) => a + (v.candidates || []).filter((c) => !isReject(c.status) && isClientStage(c.status)).length, 0);
   const inWork = totalCandidates - totalRejects - finalCount;
   const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
@@ -577,7 +575,7 @@ export default function App() {
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-6">
             <div><p className="text-3xl font-light">{totalCandidates}</p><p className="text-xs opacity-80 mt-1">{t('kpi.totalCandidates')}</p></div>
             <div><p className="text-3xl font-light">{inWork}</p><p className="text-xs opacity-80 mt-1">{t('kpi.inProgress')}</p></div>
-            <div><p className="text-3xl font-light">{waitingClient + finalCount}</p><p className="text-xs opacity-80 mt-1">{t('kpi.clientFinal')}</p></div>
+            <div><p className="text-3xl font-light">{finalCount}</p><p className="text-xs opacity-80 mt-1">{t('kpi.offerHired')}</p></div>
             <div><p className="text-3xl font-light">{totalRejects}</p><p className="text-xs opacity-80 mt-1">{t('kpi.rejected')}</p></div>
           </div>
         </div>
