@@ -16,8 +16,7 @@ const POLL_MS = 12000;
 const SLA_LIMIT_RECRUITER_HOURS = 40;
 const SLA_LIMIT_CLIENT_HOURS = 80;
 
-// Ссылка для кнопки в верхней CTA-плашке демо-кабинета (?demo=1)
-const DEMO_CTA_TELEGRAM_URL = 'https://t.me/solid_hr_leads_bot?start=demo';
+// Прямой чат с менеджером для кнопок «Обсудить с рекрутером» в демо-кабинете (?demo=1)
 const DEMO_MANAGER_USERNAME = 'Novikova_Evgenia1';
 function buildDemoRecruiterUrl(companyName, locale) {
   const companyPart = companyName ? ` (${companyName})` : '';
@@ -26,6 +25,7 @@ function buildDemoRecruiterUrl(companyName, locale) {
     : `Здравствуйте! Посмотрел демо-кабинет Solid HR${companyPart}, хочу обсудить подбор и сроки закрытия наших вакансий.`;
   return `https://t.me/${DEMO_MANAGER_USERNAME}?text=${encodeURIComponent(text)}`;
 }
+
 // ============================================================================
 // JSONP: единственный способ, который стабильно работает с Apps Script из браузера (без CORS)
 // ============================================================================
@@ -896,7 +896,7 @@ export default function App() {
               </span>
             </div>
             <a
-              href={DEMO_CTA_TELEGRAM_URL}
+              href={buildDemoRecruiterUrl(demoCompany, locale)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#035A07] hover:bg-[#04780A] text-white text-xs font-medium rounded transition-colors"
@@ -1349,7 +1349,7 @@ export default function App() {
               </p>
             </div>
             <a
-              href={DEMO_CTA_TELEGRAM_URL}
+              href={buildDemoRecruiterUrl(demoCompany, locale)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#035A07] hover:bg-[#024605] text-white text-sm font-medium rounded shrink-0 transition-colors"
