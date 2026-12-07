@@ -18,7 +18,14 @@ const SLA_LIMIT_CLIENT_HOURS = 80;
 
 // Ссылка для кнопки в верхней CTA-плашке демо-кабинета (?demo=1)
 const DEMO_CTA_TELEGRAM_URL = 'https://t.me/solid_hr_leads_bot?start=demo';
-
+const DEMO_MANAGER_USERNAME = 'Novikova_Evgenia1';
+function buildDemoRecruiterUrl(companyName, locale) {
+  const companyPart = companyName ? ` (${companyName})` : '';
+  const text = locale === 'en'
+    ? `Hello! I reviewed the Solid HR demo portal${companyPart} and would like to discuss hiring for our open roles.`
+    : `Здравствуйте! Посмотрел демо-кабинет Solid HR${companyPart}, хочу обсудить подбор и сроки закрытия наших вакансий.`;
+  return `https://t.me/${DEMO_MANAGER_USERNAME}?text=${encodeURIComponent(text)}`;
+}
 // ============================================================================
 // JSONP: единственный способ, который стабильно работает с Apps Script из браузера (без CORS)
 // ============================================================================
