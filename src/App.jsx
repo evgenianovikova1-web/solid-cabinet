@@ -16,6 +16,9 @@ const POLL_MS = 12000;
 const SLA_LIMIT_RECRUITER_HOURS = 40;
 const SLA_LIMIT_CLIENT_HOURS = 80;
 
+// Ссылка для кнопки в верхней CTA-плашке демо-кабинета (?demo=1)
+const DEMO_CTA_TELEGRAM_URL = 'https://t.me/Solid_hr_xray_bot';
+
 // ============================================================================
 // JSONP: единственный способ, который стабильно работает с Apps Script из браузера (без CORS)
 // ============================================================================
@@ -329,10 +332,314 @@ const ERR_TEXT = {
 };
 const errText = (c) => ERR_TEXT[c || ''] || 'Не удалось выполнить запрос.';
 
+
+// ============================================================================
+// ИНТЕРАКТИВНЫЙ ДЕМО-РЕЖИМ (?demo=1&company=НазваниеКомпании)
+// Полностью изолирован от боевой таблицы Google Sheets
+// ============================================================================
+function demoFmtDate(d) {
+  return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+}
+
+// Дата N рабочих дней назад
+function demoDateObjDaysAgo(businessDaysAgo) {
+  const d = new Date();
+  let left = businessDaysAgo;
+  while (left > 0) {
+    d.setDate(d.getDate() - 1);
+    const dow = d.getDay();
+    if (dow !== 0 && dow !== 6) left--;
+  }
+  return d;
+}
+
+function demoDateDaysAgo(businessDaysAgo) {
+  return demoFmtDate(demoDateObjDaysAgo(businessDaysAgo));
+}
+
+// Дата через N рабочих дней вперёд (для встреч)
+function demoBusinessDayAhead(n) {
+  const d = new Date();
+  let left = n;
+  while (left > 0) {
+    d.setDate(d.getDate() + 1);
+    const dow = d.getDay();
+    if (dow !== 0 && dow !== 6) left--;
+  }
+  return d;
+}
+
+const DEMO_WEEKDAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
+
+function demoTodayTime() {
+  const d = new Date();
+  const hh = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${demoFmtDate(d)} ${hh}:${min}`;
+}
+
+// ---- Аналитика считается из демо-списка кандидатов (та же логика, что на сервере) ----
+const DEMO_FUNNEL = [
+  'Отобрано по резюме', 'На оценке', 'На согласовании у клиента',
+  'Интервью с клиентом', 'Решение по кандидату', 'Оффер', 'Вышел на работу',
+];
+const DEMO_WEEKS = 4;
+
+// Индекс этапа воронки; -1 для отказа
+function demoStageIdx(status) {
+  const s = String(status || '').toLowerCase();
+  if (s.indexOf('отказ') !== -1) return -1;
+  if (s.indexOf('вышел') !== -1) return 6;
+  if (s.indexOf('оффер') !== -1) return 5;
+  if (s.indexOf('соглас') !== -1) return 2;
+  if (s.indexOf('интервью') !== -1) return 3;
+  if (s.indexOf('решен') !== -1) return 4;
+  if (s.indexOf('оценк') !== -1 || s.indexOf('скрининг') !== -1) return 1;
+  return 0;
+}
+
+function demoWeekStart(d) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return x;
+}
+
+const demoRound1 = (x) => Math.round(x * 10) / 10;
+const demoAvg = (arr) => (arr.length ? demoRound1(arr.reduce((a, b) => a + b, 0) / arr.length) : null);
+const demoMedian = (arr) => {
+  if (!arr.length) return null;
+  const a = arr.slice().sort((x, y) => x - y);
+  const m = Math.floor(a.length / 2);
+  return demoRound1(a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2);
+};
+
+function demoRawStats(def, weekStarts) {
+  const cum = DEMO_FUNNEL.map(() => 0);
+  const reasons = {};
+  const added = new Array(DEMO_WEEKS).fill(0);
+  const presented = new Array(DEMO_WEEKS).fill(0);
+  let active = 0, rejected = 0, waitN = 0, waitSum = 0, maxAgo = 0;
+
+  def.candidates.forEach((c) => {
+    const idx = demoStageIdx(c.status);
+    maxAgo = Math.max(maxAgo, c.days);
+    let reached;
+    if (idx < 0) {
+      rejected++;
+      const reason = String(c.status).split(':').slice(1).join(':').trim() || 'Другое';
+      reasons[reason] = (reasons[reason] || 0) + 1;
+      reached = c._reached || 0;   // до какого этапа дошёл до отказа
+    } else {
+      active++;
+      reached = idx;
+      if (idx >= 2 && idx <= 4) { waitN++; waitSum += c.days; }
+    }
+    for (let k = 0; k <= reached; k++) cum[k]++;
+
+    const wk = demoWeekStart(demoDateObjDaysAgo(c.days)).getTime();
+    const wi = weekStarts.findIndex((w) => w.getTime() === wk);
+    if (wi >= 0) {
+      added[wi]++;
+      if (reached >= 2) presented[wi]++;
+    }
+  });
+
+  return {
+    vacancy: def.vacancy, cum, active, rejected, waitN, waitSum, maxAgo, reasons, added, presented,
+    offerList: def.offerList || [], waitList: def.waitList || [],
+  };
+}
+
+function demoMergeRaw(list) {
+  const all = {
+    vacancy: 'Все вакансии (Демо)', cum: DEMO_FUNNEL.map(() => 0), active: 0, rejected: 0, waitN: 0, waitSum: 0,
+    maxAgo: 0, reasons: {}, added: new Array(DEMO_WEEKS).fill(0), presented: new Array(DEMO_WEEKS).fill(0),
+    offerList: [], waitList: [],
+  };
+  list.forEach((r) => {
+    r.cum.forEach((x, i) => { all.cum[i] += x; });
+    all.active += r.active; all.rejected += r.rejected; all.waitN += r.waitN; all.waitSum += r.waitSum;
+    all.maxAgo = Math.max(all.maxAgo, r.maxAgo);
+    Object.keys(r.reasons).forEach((k) => { all.reasons[k] = (all.reasons[k] || 0) + r.reasons[k]; });
+    r.added.forEach((x, i) => { all.added[i] += x; });
+    r.presented.forEach((x, i) => { all.presented[i] += x; });
+    all.offerList = all.offerList.concat(r.offerList);
+    all.waitList = all.waitList.concat(r.waitList);
+  });
+  return all;
+}
+
+function demoFinalize(raw, labels) {
+  const funnel = DEMO_FUNNEL.map((stage, k) => ({
+    stage,
+    count: raw.cum[k],
+    conv: k > 0 && raw.cum[k - 1] > 0 ? Math.round((100 * raw.cum[k]) / raw.cum[k - 1]) : null,
+  }));
+  const earliest = demoDateObjDaysAgo(raw.maxAgo);
+  return {
+    vacancy: raw.vacancy,
+    since: demoFmtDate(earliest),
+    daysOpen: Math.max(0, Math.floor((Date.now() - earliest.getTime()) / 86400000)),
+    total: raw.active + raw.rejected,
+    active: raw.active,
+    rejected: raw.rejected,
+    presented: raw.cum[2],
+    offers: raw.cum[5],
+    hired: raw.cum[6],
+    funnel,
+    waitingNow: { count: raw.waitN, avgDays: raw.waitN ? demoRound1(raw.waitSum / raw.waitN) : null },
+    reasons: raw.reasons,
+    weekly: { labels, added: raw.added, presented: raw.presented },
+    offerDays: { count: raw.offerList.length, median: demoMedian(raw.offerList) },
+    waitDone: { count: raw.waitList.length, avg: demoAvg(raw.waitList) },
+  };
+}
+
+function buildDemoBundle(companyName) {
+  const company = companyName || 'Производственная компания (Демо)';
+  const updated = demoTodayTime();
+
+  // Кандидат: ФИО, статус, рабочих дней назад, комментарий, до какого этапа дошёл (для отказов)
+  const cand = (fio, status, ago, note, reached) => ({ fio, status, date: demoDateDaysAgo(ago), days: ago, sla: '', note, _reached: reached });
+
+  const defs = [
+    {
+      vacancy: 'Оператор производственной линии / Склад',
+      offerList: [9],
+      waitList: [1, 1.5, 1, 1.5],
+      candidates: [
+        cand('Алексей М.', 'Вышел на работу', 7, 'Опыт на линии 4 года, прошёл медосмотр и вышел в первую смену.'),
+        cand('Дмитрий К.', 'Интервью с клиентом', 2, 'Живёт в 15 минутах от площадки, готов к графику 2/2, ждёт финального решения.'),
+        cand('Сергей В.', 'Отобрано по резюме', 4, 'Релевантный опыт наладчиком, запланирован первичный звонок рекрутёра.'),
+        cand('Николай П.', 'На согласовании у клиента', 1, 'Прошёл первичное интервью, зарплатные ожидания в рамках вилки.'),
+        cand('Игорь С.', 'Отказ: Локация / график', 4, 'Не подошёл сменный график с ночными сменами.', 1),
+        cand('Виктор Л.', 'Отказ: Зарплатные ожидания', 7, 'Запросил доход выше бюджета на 25%.', 2),
+        cand('Андрей Ф.', 'Отказ: Зарплатные ожидания', 9, 'Ожидания по доходу выше вилки на 30%.', 0),
+      ],
+    },
+    {
+      vacancy: 'Менеджер по продажам B2B',
+      offerList: [14],
+      waitList: [2, 1.5, 2],
+      candidates: [
+        cand('Елена Р.', 'Оффер', 2, 'Опыт оптовых продаж 5 лет, сильные рекомендации, выход согласован на понедельник.'),
+        cand('Артём Н.', 'Решение по кандидату', 11, 'Успешно прошёл встречу с РОП — ожидается финальное решение заказчика.'),
+        cand('Ольга Т.', 'Интервью с клиентом', 2, 'Сильный портфель B2B-клиентов, готова к командировкам по региону.'),
+        cand('Максим Д.', 'Отказ: Недостаточно опыта', 4, 'Недостаточно опыта в холодных B2B-переговорах.', 3),
+        cand('Денис Г.', 'Отказ: Отказ кандидата', 7, 'Выбрал удалённый формат работы.', 1),
+        cand('Павел Ю.', 'Отказ: Зарплатные ожидания', 8, 'Рассчитывал на оклад выше бюджета вакансии.', 2),
+      ],
+    },
+    {
+      vacancy: 'Бухгалтер (первичная документация)',
+      offerList: [11],
+      waitList: [1, 2],
+      candidates: [
+        cand('Наталья Б.', 'Вышел на работу', 7, 'Отличное знание 1С:УПП и ЭДО, успешно приступила к задачам.'),
+        cand('Марина Ш.', 'Отобрано по резюме', 1, 'Опыт в производственной компании 3 года, резюме направлено на оценку.'),
+        cand('Светлана К.', 'На оценке', 2, 'Проходит короткое тестовое задание по сверке контрагентов.'),
+        cand('Ирина Ж.', 'Отказ: Не выходит на связь', 4, 'Не выходит на связь после приглашения на интервью.', 1),
+        cand('Татьяна О.', 'Отказ: Недостаточно опыта', 6, 'Нет опыта с первичной документацией и ЭДО.', 1),
+      ],
+    },
+  ];
+
+  const vacancies = defs.map((d) => ({
+    company,
+    vacancy: d.vacancy,
+    updated,
+    candidates: d.candidates.map((c) => ({ fio: c.fio, status: c.status, date: c.date, days: c.days, sla: c.sla, note: c.note })),
+  }));
+
+  // Подписи недель: понедельники последних DEMO_WEEKS недель
+  const thisMonday = demoWeekStart(new Date());
+  const weekStarts = [];
+  const labels = [];
+  for (let i = DEMO_WEEKS - 1; i >= 0; i--) {
+    const w = new Date(thisMonday.getTime());
+    w.setDate(w.getDate() - 7 * i);
+    weekStarts.push(w);
+    labels.push(`${String(w.getDate()).padStart(2, '0')}.${String(w.getMonth() + 1).padStart(2, '0')}`);
+  }
+
+  const raws = defs.map((d) => demoRawStats(d, weekStarts));
+  const overall = demoFinalize(demoMergeRaw(raws), labels);
+  const analytics = {
+    generated: updated,
+    journalSince: overall.since,
+    overall,
+    vacancies: raws.map((r) => demoFinalize(r, labels)),
+  };
+
+  const m1 = demoBusinessDayAhead(1);
+  const m2 = demoBusinessDayAhead(2);
+  const meetings = [
+    {
+      id: 'demo-m1',
+      candidate: 'Дмитрий К.',
+      vacancy: 'Оператор производственной линии / Склад',
+      status: 'Предложено рекрутёром',
+      date: demoFmtDate(m1),
+      time: '15:00',
+      weekday: DEMO_WEEKDAYS[m1.getDay()],
+      format: 'Очно на площадке',
+      place: 'Офис / цех заказчика',
+      interviewer: 'Начальник производства',
+      canConfirm: true,
+      canPropose: true,
+    },
+    {
+      id: 'demo-m2',
+      candidate: 'Ольга Т.',
+      vacancy: 'Менеджер по продажам B2B',
+      status: 'Подтверждено',
+      date: demoFmtDate(m2),
+      time: '11:30',
+      weekday: DEMO_WEEKDAYS[m2.getDay()],
+      format: 'Онлайн (ВКС)',
+      place: 'Ссылка в чате',
+      interviewer: 'Коммерческий директор',
+      canConfirm: false,
+      canPropose: true,
+    },
+  ];
+
+  const messages = [
+    {
+      id: 'demo-msg-1',
+      from: 'recruiter',
+      name: 'Рекрутёр Solid HR',
+      when: 'Вчера, 16:40',
+      ts: Date.now() - 86400000,
+      text: 'Добрый день! По вакансии «Оператор производственной линии» добавили кандидатов на согласование. Ждём вашу обратную связь прямо в кабинете.',
+    },
+    {
+      id: 'demo-msg-2',
+      from: 'client',
+      name: company,
+      when: 'Сегодня, 10:15',
+      ts: Date.now() - 3600000,
+      text: 'Дмитрий К. подходит, давайте позовём завтра на 15:00 на площадку.',
+    },
+    {
+      id: 'demo-msg-3',
+      from: 'recruiter',
+      name: 'Рекрутёр Solid HR',
+      when: 'Сегодня, 10:22',
+      ts: Date.now() - 1800000,
+      text: 'Принято! Приглашение на собеседование уже в блоке «Собеседования» выше — можете подтвердить или предложить другое время в 1 клик.',
+    },
+  ];
+
+  return { portal: { company, vacancies, meetings }, analytics, messages };
+}
+
 export default function App() {
   const { locale, setLocale, t, translateStage } = useI18n();
   const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const token = (params.get('token') || '').trim();
+  const isDemo = params.get('demo') === '1' || params.get('demo') === 'true';
+  const demoCompany = (params.get('company') || '').trim().slice(0, 60);
   const [portal, setPortal] = useState(null); // { company, vacancies, meetings }
   const [analytics, setAnalytics] = useState(null);
   const [portalErr, setPortalErr] = useState('');
@@ -387,11 +694,22 @@ export default function App() {
   }, [token]);
 
   const refreshAll = useCallback(async () => {
+    if (isDemo) {
+      setLoading(true);
+      const demo = buildDemoBundle(demoCompany);
+      setPortal(demo.portal);
+      setAnalytics(demo.analytics);
+      setMessages((prev) => (prev.length > 0 ? prev : demo.messages));
+      setPortalErr('');
+      setAnalyticsErr('');
+      setLoading(false);
+      return;
+    }
     if (!token) { setPortalErr('forbidden'); return; }
     setLoading(true);
     await Promise.all([loadPortal(), loadAnalytics()]);
     setLoading(false);
-  }, [loadPortal, loadAnalytics]);
+  }, [isDemo, demoCompany, token, loadPortal, loadAnalytics]);
 
   useEffect(() => { refreshAll(); }, [refreshAll]);
 
@@ -415,7 +733,7 @@ export default function App() {
     let stop = false;
     let busy = false;
     const poll = async () => {
-      if (!token || busy || document.hidden || stop) return;
+      if (isDemo || !token || busy || document.hidden || stop) return;
       busy = true;
       const r = await jsonp({ token, action: 'chat_get', since: lastTs.current }, 20000);
       busy = false;
@@ -442,7 +760,35 @@ export default function App() {
   const sendMessage = async (e) => {
     e.preventDefault();
     const text = draft.trim();
-    if (!text || sending || !token) return;
+    if (!text || sending) return;
+    if (isDemo) {
+      const nowTs = Date.now();
+      setDraft('');
+      setMessages((prev) => [
+        ...prev,
+        { id: 'demo-u-' + nowTs, from: 'client', name: portal?.company || 'Вы', when: 'Сейчас', ts: nowTs, text },
+      ]);
+      setChatNote(locale === 'en' ? 'Demo mode: message saved locally' : 'Демо-режим: сообщение показано локально');
+      setTimeout(() => {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: 'demo-r-' + Date.now(),
+            from: 'recruiter',
+            name: 'Рекрутёр Solid HR',
+            when: 'Сейчас',
+            ts: Date.now(),
+            text: locale === 'en'
+              ? 'In the live portal, this message goes straight to your dedicated Solid HR recruiter.'
+              : 'В боевом кабинете это сообщение мгновенно уходит вашему персональному рекрутёру Solid HR!',
+          },
+        ]);
+      }, 700);
+      if (noteTimer.current) clearTimeout(noteTimer.current);
+      noteTimer.current = setTimeout(() => setChatNote(''), 3500);
+      return;
+    }
+    if (!token) return;
     setSending(true);
     setChatNote('Отправляю…');
     const r = await jsonp({ token, action: 'chat_send', text }, 20000);
@@ -459,6 +805,23 @@ export default function App() {
   // ------------------------------------------------------------- встречи
   const replyMeeting = async (id, reply, when = '', comment = '') => {
     if (busyMeeting) return;
+    if (isDemo) {
+      setPortal((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          meetings: (prev.meetings || []).map((m) =>
+            m.id !== id
+              ? m
+              : reply === 'confirm'
+              ? { ...m, status: locale === 'en' ? 'Confirmed (demo)' : 'Подтверждено (демо)', canConfirm: false }
+              : { ...m, status: locale === 'en' ? 'New time proposed' : 'Предложено другое время', proposed: when, comment }
+          ),
+        };
+      });
+      setProposeId(null); setPropWhen(''); setPropComment('');
+      return;
+    }
     setBusyMeeting(id);
     const r = await jsonp({ token, action: 'meeting', id, reply, when, comment }, 30000);
     setBusyMeeting('');
@@ -513,6 +876,30 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-white text-[#111111] font-[Jost,sans-serif]">
+      {/* Верхняя CTA-плашка (показывается только в ?demo=1) */}
+      {isDemo && (
+        <div className="bg-[#111111] text-white text-xs sm:text-sm border-b border-white/10">
+          <div className="max-w-5xl mx-auto px-5 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="inline-block w-2 h-2 rounded-full bg-[#22C55E]" />
+              <span>
+                {locale === 'en'
+                  ? 'Interactive Solid HR Demo · Sample anonymized data'
+                  : 'Интерактивный демо-кабинет Solid HR · Данные обезличены'}
+              </span>
+            </div>
+            <a
+              href={DEMO_CTA_TELEGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#035A07] hover:bg-[#04780A] text-white text-xs font-medium rounded transition-colors"
+            >
+              {locale === 'en' ? 'Launch hiring with this portal →' : 'Запустить подбор с таким кабинетом →'}
+            </a>
+          </div>
+        </div>
+      )}
+
       {/* Шапка */}
       <header className="sticky top-0 z-30 bg-[#F6F7F8]/95 backdrop-blur border-b border-[#E5E7E6]">
         <div className="max-w-5xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
