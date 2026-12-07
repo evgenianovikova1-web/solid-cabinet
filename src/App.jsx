@@ -12,7 +12,7 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz-tFsTrpz3iqxIESVW1
 const POLL_MS = 12000;
 
 // Настраиваемые нормативы SLA в рабочих часах (Пн–Пт, 8 ч/день):
-// 16 р.ч. = 2 раб. дня, 40 р.ч. = 5 раб. дня, 80 р.ч. = 10 раб. дней.
+// 16 р.ч. = 2 раб. дня, 40 р.ч. = 5 раб. дней, 80 р.ч. = 10 раб. дней.
 const SLA_LIMIT_RECRUITER_HOURS = 40;
 const SLA_LIMIT_CLIENT_HOURS = 80;
 
@@ -151,25 +151,6 @@ function SlaWorkerIcon({ state }) {
       </svg>
     );
   }
-
-  if (state === 'done') {
-    return (
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
-        <path d="M3.2 8.4L6.4 11.6L12.8 4.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
-
-  if (state === 'paused') {
-    return (
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
-        <path d="M5.5 4V12M10.5 4V12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    );
-  }
-
-  return null;
-}
 
   if (state === 'done') {
     return (
@@ -513,6 +494,9 @@ export default function App() {
   const finalCount = shownVacancies.reduce(
     (a, v) => a + (v.candidates || []).filter((c) => isFinalStage(c.status)).length, 0);
   const inWork = totalCandidates - totalRejects - finalCount;
+  const offerHiredLabel = t('kpi.offerHired') === 'kpi.offerHired'
+    ? (locale === 'en' ? 'Offers / Hired' : 'Офферы / вышли')
+    : t('kpi.offerHired');
   const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
   // ------------------------------------------------------------- состояния ошибок
@@ -586,7 +570,7 @@ export default function App() {
           <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-6">
             <div><p className="text-3xl font-light">{totalCandidates}</p><p className="text-xs opacity-80 mt-1">{t('kpi.totalCandidates')}</p></div>
             <div><p className="text-3xl font-light">{inWork}</p><p className="text-xs opacity-80 mt-1">{t('kpi.inProgress')}</p></div>
-            <div><p className="text-3xl font-light">{finalCount}</p><p className="text-xs opacity-80 mt-1">{t('kpi.offerHired')}</p></div>
+            <div><p className="text-3xl font-light">{finalCount}</p><p className="text-xs opacity-80 mt-1">{offerHiredLabel}</p></div>
             <div><p className="text-3xl font-light">{totalRejects}</p><p className="text-xs opacity-80 mt-1">{t('kpi.rejected')}</p></div>
           </div>
         </div>
