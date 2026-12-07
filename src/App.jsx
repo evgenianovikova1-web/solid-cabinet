@@ -875,7 +875,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-white text-[#111111] font-[Jost,sans-serif]">
+    <div className="min-h-screen bg-white text-[#111111] font-[Jost,sans-serif] overflow-x-clip">
       {/* Верхняя CTA-плашка (показывается только в ?demo=1) */}
       {isDemo && (
         <div className="bg-[#111111] text-white text-xs sm:text-sm border-b border-white/10">
@@ -902,8 +902,8 @@ export default function App() {
 
       {/* Шапка */}
       <header className="sticky top-0 z-30 bg-[#F6F7F8]/95 backdrop-blur border-b border-[#E5E7E6]">
-        <div className="max-w-5xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="text-base font-semibold tracking-tight">
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="text-base font-semibold tracking-tight shrink-0">
             Solid <span className="text-[#0E8C7F]">HR.</span>
           </div>
           <nav className="hidden sm:flex items-center gap-7 text-sm">
@@ -911,14 +911,14 @@ export default function App() {
             <button type="button" onClick={() => scrollTo('chat')} className="hover:text-[#035A07]">{t('nav.chat')}</button>
             <button type="button" onClick={() => scrollTo('analytics')} className="hover:text-[#035A07]">{t('nav.analytics')}</button>
           </nav>
-          <div className="flex items-center gap-2">
-            <div className="inline-flex items-center p-0.5 rounded border border-[#B8C2BB]/40 bg-[#035A07]/15 text-xs">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="inline-flex items-center p-0.5 rounded border border-[#B8C2BB]/40 bg-[#035A07]/15 text-[11px] sm:text-xs">
               {['ru', 'en'].map((code) => (
                 <button
                   key={code}
                   type="button"
                   onClick={() => setLocale(code)}
-                  className={`px-2.5 py-1.5 rounded-[3px] uppercase font-medium tracking-wider transition-all ${
+                  className={`px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-[3px] uppercase font-medium tracking-wider transition-all ${
                     locale === code
                       ? 'bg-[#035A07] text-white'
                       : 'opacity-70 hover:opacity-100'
@@ -932,13 +932,19 @@ export default function App() {
               type="button"
               onClick={refreshAll}
               disabled={loading}
-              className="inline-flex items-center gap-2 text-sm px-4 py-2 bg-[#035A07] text-white hover:bg-[#024605] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm px-2.5 sm:px-4 py-1.5 sm:py-2 bg-[#035A07] text-white hover:bg-[#024605] disabled:opacity-60"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-              {t('nav.refresh')}
+              <span>{t('nav.refresh')}</span>
             </button>
           </div>
         </div>
+        {/* Мобильная быстрая навигация */}
+        <nav className="flex sm:hidden items-center justify-around border-t border-[#E5E7E6]/70 px-2 text-xs">
+          <button type="button" onClick={() => scrollTo('candidates')} className="px-3 py-2.5 hover:text-[#035A07]">{t('nav.candidates')}</button>
+          <button type="button" onClick={() => scrollTo('chat')} className="px-3 py-2.5 hover:text-[#035A07]">{t('nav.chat')}</button>
+          <button type="button" onClick={() => scrollTo('analytics')} className="px-3 py-2.5 hover:text-[#035A07]">{t('nav.analytics')}</button>
+        </nav>
       </header>
 
       {/* Hero */}
@@ -973,11 +979,11 @@ export default function App() {
 
         {/* Фильтр вакансий */}
         <div className="pt-8 flex flex-wrap items-center justify-between gap-4">
-          <div className="relative">
+          <div className="relative w-full sm:w-auto max-w-full">
             <select
               value={selectedVacancy}
               onChange={(e) => setSelectedVacancy(e.target.value)}
-              className="appearance-none bg-[#F6F7F8] border border-[#B8C2BB] text-sm pl-4 pr-9 py-2.5 outline-none cursor-pointer"
+              className="w-full sm:w-auto max-w-full appearance-none bg-[#F6F7F8] border border-[#B8C2BB] text-base sm:text-sm pl-4 pr-9 py-2.5 outline-none cursor-pointer truncate"
             >
               <option value="__all__">{t('filters.allVacancies')}</option>
               {vacancyNames.map((n) => <option key={n} value={n}>{n}</option>)}
@@ -1036,14 +1042,14 @@ export default function App() {
                         onChange={(e) => setPropWhen(e.target.value)}
                         maxLength={60}
                         placeholder="Когда вам удобно? Например: 7 ноября, 16:00"
-                        className="w-full border border-[#B8C2BB] px-3 py-2 text-sm outline-none focus:border-[#111111]"
+                        className="w-full border border-[#B8C2BB] px-3 py-2 text-base sm:text-sm outline-none focus:border-[#111111]"
                       />
                       <input
                         value={propComment}
                         onChange={(e) => setPropComment(e.target.value)}
                         maxLength={300}
                         placeholder="Комментарий (необязательно)"
-                        className="w-full border border-[#B8C2BB] px-3 py-2 text-sm outline-none focus:border-[#111111]"
+                        className="w-full border border-[#B8C2BB] px-3 py-2 text-base sm:text-sm outline-none focus:border-[#111111]"
                       />
                       <button
                         type="button"
@@ -1062,8 +1068,8 @@ export default function App() {
         )}
 
         {/* Кандидаты */}
-        <section id="candidates" className="pt-14">
-          <div className="flex gap-7 text-sm border-b border-[#E5E7E6] mb-4">
+        <section id="candidates" className="pt-14 scroll-mt-16">
+          <div className="flex gap-5 sm:gap-7 text-sm border-b border-[#E5E7E6] mb-4 overflow-x-auto whitespace-nowrap">
             {[
               ['all', t('filters.tabAll')],
               ['active', t('filters.tabInProgress')],
@@ -1073,7 +1079,7 @@ export default function App() {
                 key={key}
                 type="button"
                 onClick={() => setTab(key)}
-                className={`pb-3 -mb-px border-b-2 ${tab === key ? 'border-[#111111]' : 'border-transparent text-[#6B6F6E] hover:text-[#111111]'}`}
+                className={`shrink-0 pb-3 -mb-px border-b-2 ${tab === key ? 'border-[#111111]' : 'border-transparent text-[#6B6F6E] hover:text-[#111111]'}`}
               >
                 {label}
               </button>
@@ -1091,7 +1097,33 @@ export default function App() {
                   <span className="font-medium">{v.vacancy}</span>
                   <span className="text-xs text-[#6B6F6E]">{t('filters.shownCount', { shown: list.length, total: (v.candidates || []).length })}</span>
                 </summary>
-                <div className="overflow-x-auto">
+                {/* Мобильные карточки кандидатов (без горизонтальной прокрутки) */}
+                <div className="sm:hidden divide-y divide-[#EEF0EF]">
+                  {list.length === 0 ? (
+                    <p className="px-4 py-6 text-center text-sm text-[#6B6F6E]">Нет кандидатов в выбранном фильтре</p>
+                  ) : list.map((c, k) => {
+                    const sla = getSlaBadge(c, t, locale);
+                    return (
+                      <div key={k} className="p-4 space-y-2">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-medium text-sm">{c.fio}</span>
+                          <span className={`text-[11px] px-2 py-0.5 shrink-0 ${stageTone(c.status)}`}>{translateStage(c.status)}</span>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#6B6F6E]">
+                          <span>{c.date || t('table.noData')}</span>
+                          <span title={sla.tooltip} className={`inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded ${sla.className}`}>
+                            <SlaWorkerIcon state={sla.state} />
+                            <span>{sla.text}</span>
+                          </span>
+                        </div>
+                        {c.note && <p className="text-xs text-[#444] leading-relaxed break-words">{c.note}</p>}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Десктопная таблица кандидатов */}
+                <div className="hidden sm:block overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="text-left text-[11px] uppercase tracking-wider text-[#6B6F6E] border-b border-[#E5E7E6]">
@@ -1132,7 +1164,7 @@ export default function App() {
         </section>
 
         {/* Чат */}
-        <section id="chat" className="pt-16">
+        <section id="chat" className="pt-16 scroll-mt-16">
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#6B6F6E]">{t('nav.chat')}</p>
           <div ref={chatBox} className="mt-4 max-h-80 overflow-y-auto space-y-3 border border-[#E5E7E6] p-4">
             {messages.length === 0 && <p className="text-sm text-[#6B6F6E] text-center py-6">Сообщений пока нет.</p>}
@@ -1151,22 +1183,22 @@ export default function App() {
               onChange={(e) => setDraft(e.target.value)}
               maxLength={500}
               placeholder="Напишите сообщение рекрутёру…"
-              className="flex-1 border-b border-[#B8C2BB] focus:border-[#111111] outline-none py-2 text-sm"
+              className="flex-1 min-w-0 border-b border-[#B8C2BB] focus:border-[#111111] outline-none py-2 text-base sm:text-sm"
             />
-            <button type="submit" disabled={sending} className="disabled:opacity-60 inline-flex items-center gap-2 text-sm px-5 py-2 border border-[#111111] hover:bg-[#111111] hover:text-white">
-              <Send className="w-3.5 h-3.5" /> Отправить
+            <button type="submit" disabled={sending} aria-label="Отправить" className="disabled:opacity-60 inline-flex items-center justify-center gap-2 text-sm px-4 sm:px-5 py-2 min-w-[44px] border border-[#111111] hover:bg-[#111111] hover:text-white">
+              <Send className="w-4 h-4 sm:w-3.5 sm:h-3.5" /> <span className="hidden sm:inline">Отправить</span>
             </button>
           </form>
           {chatNote && <p className="text-xs text-[#0E8C7F] mt-2">{chatNote}</p>}
         </section>
 
         {/* Аналитика */}
-        <section id="analytics" className="pt-16">
+        <section id="analytics" className="pt-16 scroll-mt-16">
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#6B6F6E]">{t('nav.analytics')}</p>
           <select
             value={selectedVacancy}
             onChange={(e) => setSelectedVacancy(e.target.value)}
-            className="mt-3 appearance-none bg-[#F6F7F8] border border-[#B8C2BB] text-sm pl-4 pr-9 py-2 outline-none cursor-pointer"
+            className="mt-3 w-full sm:w-auto max-w-full appearance-none bg-[#F6F7F8] border border-[#B8C2BB] text-base sm:text-sm pl-4 pr-9 py-2 outline-none cursor-pointer truncate"
           >
             <option value="__all__">{t('filters.allVacancies')}</option>
             {vacancyNames.map((n) => <option key={n} value={n}>{n}</option>)}
@@ -1209,17 +1241,17 @@ export default function App() {
               <div className="py-10 border-b border-[#E5E7E6] space-y-3">
                 <p className="text-[11px] uppercase tracking-[0.2em] text-[#6B6F6E] mb-4">Воронка и конверсия</p>
                 {(stats.funnel || []).map((row) => (
-                  <div key={row.stage} className="grid grid-cols-12 items-center gap-3 text-sm">
-                    <div className="col-span-5 sm:col-span-3 truncate">{SHORT_STAGE[row.stage] || row.stage}</div>
-                    <div className="col-span-4 sm:col-span-6">
+                  <div key={row.stage} className="grid grid-cols-12 items-center gap-x-3 gap-y-1.5 text-sm">
+                    <div className="order-1 col-span-7 sm:col-span-3 sm:truncate">{SHORT_STAGE[row.stage] || row.stage}</div>
+                    <div className="order-3 sm:order-2 col-span-12 sm:col-span-6">
                       <div className="h-2.5 bg-[#F6F7F8]">
                         <div className={/оффер|вышел/i.test(String(row.stage)) ? 'h-full bg-[#035A07]' : 'h-full bg-[#0E8C7F]'}
                           style={{ width: `${row.count > 0 ? Math.max(2, Math.round((row.count / maxFunnel) * 100)) : 0}%` }} />
                       </div>
                     </div>
-                    <div className="col-span-3 flex justify-end items-baseline gap-2">
+                    <div className="order-2 sm:order-3 col-span-5 sm:col-span-3 flex justify-end items-baseline gap-2">
                       <span className="tabular-nums">{row.count}</span>
-                      <span className="text-[11px] text-[#6B6F6E] hidden sm:inline w-24">
+                      <span className="text-[11px] text-[#6B6F6E] sm:w-24 text-right">
                         {row.conv === null || row.conv === undefined ? '' : `${row.conv}% от пред.`}
                       </span>
                     </div>
@@ -1275,14 +1307,14 @@ export default function App() {
                   </p>
                   <div className="space-y-3">
                     {reasons.map(([name, n]) => (
-                      <div key={name} className="grid grid-cols-12 items-center gap-3 text-sm">
-                        <div className="col-span-5 sm:col-span-3 truncate">{name}</div>
-                        <div className="col-span-5 sm:col-span-7">
+                      <div key={name} className="grid grid-cols-12 items-center gap-x-3 gap-y-1.5 text-sm">
+                        <div className="order-1 col-span-9 sm:col-span-3 sm:truncate">{name}</div>
+                        <div className="order-3 sm:order-2 col-span-12 sm:col-span-7">
                           <div className="h-2.5 bg-[#F6F7F8]">
                             <div className="h-full bg-[#111111]/80" style={{ width: `${Math.max(2, Math.round((n / maxReason) * 100))}%` }} />
                           </div>
                         </div>
-                        <div className="col-span-2 text-right tabular-nums">{n}</div>
+                        <div className="order-2 sm:order-3 col-span-3 sm:col-span-2 text-right tabular-nums">{n}</div>
                       </div>
                     ))}
                   </div>
