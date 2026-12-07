@@ -96,30 +96,25 @@ const isClientStage = (s) => {
 // АВТОМАТИЧЕСКИЙ РАСЧЁТ SLA ПО ДАТЕ ЭТАПА + АНИМИРОВАННЫЙ ЧЕЛОВЕЧЕК
 // ============================================================================
 const SLA_ANIM_CSS = `
-@keyframes solidDigArm {
-  0%, 100% { transform: rotate(0deg); }
-  45% { transform: rotate(-28deg); }
-  70% { transform: rotate(10deg); }
+@keyframes solidWorkBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(0.8px); }
 }
-@keyframes solidDigDirt {
-  0%, 35% { opacity: 0; transform: translate(0, 0) scale(0.5); }
-  55% { opacity: 1; transform: translate(2.5px, -3.5px) scale(1); }
-  100% { opacity: 0; transform: translate(4.5px, -1px) scale(0.4); }
+@keyframes solidWorkDot {
+  0%, 80%, 100% { opacity: 0.25; transform: scale(0.8); }
+  40% { opacity: 1; transform: scale(1.15); }
 }
 @keyframes solidAlertPulse {
   0%, 100% { transform: scale(1); opacity: 1; }
   50% { transform: scale(1.18); opacity: 0.7; }
 }
-.solid-dig-arm { transform-origin: 9px 10px; animation: solidDigArm 1.3s ease-in-out infinite; }
-.solid-dig-arm-fast { transform-origin: 9px 10px; animation: solidDigArm 0.65s ease-in-out infinite; }
-.solid-dig-dirt { animation: solidDigDirt 1.3s ease-out infinite; }
-.solid-dig-dirt-fast { animation: solidDigDirt 0.65s ease-out infinite; }
-.solid-alert-pulse { transform-origin: 16px 5px; animation: solidAlertPulse 1.1s ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .solid-dig-arm, .solid-dig-arm-fast, .solid-dig-dirt,
-  .solid-dig-dirt-fast, .solid-alert-pulse { animation: none; }
-  .solid-dig-dirt, .solid-dig-dirt-fast { opacity: 0; }
-}
+.solid-work-head { animation: solidWorkBob 1.4s ease-in-out infinite; }
+.solid-work-head-fast { animation: solidWorkBob 0.65s ease-in-out infinite; }
+.solid-dot-1 { transform-origin: 12px 5.5px; animation: solidWorkDot 1.2s ease-in-out infinite; }
+.solid-dot-2 { transform-origin: 14.5px 5.5px; animation: solidWorkDot 1.2s ease-in-out 0.2s infinite; }
+.solid-dot-3 { transform-origin: 17px 5.5px; animation: solidWorkDot 1.2s ease-in-out 0.4s infinite; }
+.solid-dot-fast { animation-duration: 0.6s; }
+.solid-alert-pulse { transform-origin: 15.8px 6px; animation: solidAlertPulse 1.1s ease-in-out infinite; }
 `;
 
 function SlaWorkerIcon({ state }) {
@@ -127,20 +122,19 @@ function SlaWorkerIcon({ state }) {
     const fast = state === 'hurry';
     return (
       <svg width="18" height="18" viewBox="0 0 20 20" fill="none" className="shrink-0" aria-hidden="true">
-        {/* Земля / холмик */}
-        <path d="M2 17.5H18" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.45" />
-        <path d="M12.5 17.5C13.2 15.6 15.8 15.6 16.5 17.5" fill="currentColor" opacity="0.28" />
-        {/* Человечек: голова и туловище */}
-        <circle cx="7.5" cy="5.2" r="2.1" fill="currentColor" />
-        <path d="M7.5 7.8V12.8M7.5 12.8L5.4 16.8M7.5 12.8L9.6 16.8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        {/* Рука и лопата (копает!) */}
-        <g className={fast ? 'solid-dig-arm-fast' : 'solid-dig-arm'}>
-          <path d="M7.5 9.2L11.2 11.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-          <path d="M9.6 10.4L14.2 15" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
-          <path d="M13.5 14.3L16 14.9L14.7 16.9L12.9 15.5Z" fill="currentColor" />
+        {/* Стол */}
+        <path d="M2 16.5H18" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.45" />
+        {/* Человечек за ноутбуком (голова + аккуратные плечи) */}
+        <g className={fast ? 'solid-work-head-fast' : 'solid-work-head'}>
+          <circle cx="6.2" cy="7.2" r="2.2" fill="currentColor" />
         </g>
-        {/* Крошка земли, вылетающая из-под лопаты */}
-        <circle cx="14.5" cy="13.2" r="1" fill="currentColor" className={fast ? 'solid-dig-dirt-fast' : 'solid-dig-dirt'} />
+        <path d="M2.6 16C2.6 13 4.2 11.2 6.2 11.2C8.2 11.2 9.6 13 9.6 16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        {/* Ноутбук на столе */}
+        <path d="M10.8 16L12 10.6H17.4L16.2 16" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        {/* Анимированные точки «в работе...» над экраном */}
+        <circle cx="12" cy="5.5" r="0.95" fill="currentColor" className={`solid-dot-1 ${fast ? 'solid-dot-fast' : ''}`} />
+        <circle cx="14.5" cy="5.5" r="0.95" fill="currentColor" className={`solid-dot-2 ${fast ? 'solid-dot-fast' : ''}`} />
+        <circle cx="17" cy="5.5" r="0.95" fill="currentColor" className={`solid-dot-3 ${fast ? 'solid-dot-fast' : ''}`} />
       </svg>
     );
   }
@@ -148,17 +142,34 @@ function SlaWorkerIcon({ state }) {
   if (state === 'overdue') {
     return (
       <svg width="18" height="18" viewBox="0 0 20 20" fill="none" className="shrink-0" aria-hidden="true">
-        <circle cx="8" cy="5.5" r="2.1" fill="currentColor" />
-        <path d="M8 8.2V13M8 13L5.8 17M8 13L10.2 17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        {/* Руки вверх — «нужно внимание!» */}
-        <path d="M8 9.6L4.6 7.4M8 9.6L11.4 7.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="7.5" cy="6.8" r="2.2" fill="currentColor" />
+        <path d="M3.6 16.2C3.6 13.1 5.3 11.2 7.5 11.2C9.7 11.2 11.4 13.1 11.4 16.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         <g className="solid-alert-pulse">
-          <path d="M15.8 3.2V7.2" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-          <circle cx="15.8" cy="9.6" r="1" fill="currentColor" />
+          <path d="M15.8 4V9.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="15.8" cy="12" r="1.1" fill="currentColor" />
         </g>
       </svg>
     );
   }
+
+  if (state === 'done') {
+    return (
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
+        <path d="M3.2 8.4L6.4 11.6L12.8 4.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+
+  if (state === 'paused') {
+    return (
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" className="shrink-0" aria-hidden="true">
+        <path d="M5.5 4V12M10.5 4V12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+    );
+  }
+
+  return null;
+}
 
   if (state === 'done') {
     return (
