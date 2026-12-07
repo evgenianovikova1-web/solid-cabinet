@@ -17,7 +17,7 @@ const SLA_LIMIT_RECRUITER_HOURS = 40;
 const SLA_LIMIT_CLIENT_HOURS = 80;
 
 // Ссылка для кнопки в верхней CTA-плашке демо-кабинета (?demo=1)
-const DEMO_CTA_TELEGRAM_URL = 'https://t.me/Solid_hr_xray_bot';
+const DEMO_CTA_TELEGRAM_URL = 'https://t.me/solid_hr_leads_bot?start=demo';
 
 // ============================================================================
 // JSONP: единственный способ, который стабильно работает с Apps Script из браузера (без CORS)
@@ -894,7 +894,7 @@ export default function App() {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#035A07] hover:bg-[#04780A] text-white text-xs font-medium rounded transition-colors"
             >
-              {locale === 'en' ? 'Launch hiring with this portal →' : 'Запустить подбор с таким кабинетом →'}
+              {locale === 'en' ? '💬 Discuss with a recruiter' : '💬 Обсудить с рекрутером'}
             </a>
           </div>
         </div>
@@ -1329,6 +1329,29 @@ export default function App() {
           )}
         </section>
       </main>
+
+      {isDemo && (
+        <div className="max-w-5xl mx-auto px-5 sm:px-8 pb-12">
+          <div className="bg-[#F6F7F8] border border-[#E5E7E6] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <p className="text-base font-medium">
+                {locale === 'en' ? 'Want the same transparent hiring portal for your team?' : 'Хотите такой же прозрачный кабинет под ваши вакансии?'}
+              </p>
+              <p className="text-xs text-[#6B6F6E] mt-1">
+                {locale === 'en' ? 'Tell our recruiter about your open role in Telegram.' : 'Напишите рекрутеру в Telegram — разберём вашу вакансию и сроки закрытия.'}
+              </p>
+            </div>
+            <a
+              href={DEMO_CTA_TELEGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#035A07] hover:bg-[#024605] text-white text-sm font-medium rounded shrink-0 transition-colors"
+            >
+              {locale === 'en' ? '💬 Discuss with a recruiter' : '💬 Обсудить с рекрутером'}
+            </a>
+          </div>
+        </div>
+      )}
 
       <footer className="border-t border-[#E5E7E6] py-8 text-center text-xs text-[#6B6F6E]">
         Solid HR · {t('header.portalLabel')}
