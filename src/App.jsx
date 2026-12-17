@@ -94,7 +94,9 @@ const SHORT_STAGE = {
 };
 
 const isReject = (s) => /^отказ/i.test(String(s || ''));
-const isFinalStage = (s) => /^(оффер|вышел)/i.test(String(s || ''));
+const isOfferStage = (s) => /^(?:выставлен\s+)?оффер/i.test(String(s || '').trim());
+const isHiredStage = (s) => /^выш(?:ел|ла|ли)(?=\s|$|[.,:;—–-])/i.test(String(s || '').trim());
+const isFinalStage = (s) => isOfferStage(s) || isHiredStage(s);
 const isPausedStage = (s) => /пауз|холд|on_hold/i.test(String(s || ''));
 const isClientStage = (s) => {
   const str = String(s || '');
@@ -861,12 +863,14 @@ export default function App() {
 
   const totalCandidates = shownVacancies.reduce((a, v) => a + (v.candidates || []).length, 0);
   const totalRejects = shownVacancies.reduce((a, v) => a + (v.candidates || []).filter((c) => isReject(c.status)).length, 0);
-  const finalCount = shownVacancies.reduce(
-    (a, v) => a + (v.candidates || []).filter((c) => isFinalStage(c.status)).length, 0);
-  const inWork = totalCandidates - totalRejects - finalCount;
-  const offerHiredLabel = t('kpi.offerHired') === 'kpi.offerHired'
-    ? (locale === 'en' ? 'Offers / Hired' : 'Офферы / вышли')
-    : t('kpi.offerHired');
+  const { offerCount, hiredCount } = shownVacancies.reduce((counts, vacancy) => {
+    for (const candidate of vacancy.candidates || []) {
+      if (isOfferStage(candidate.status)) counts.offerCount++;
+      else if (isHiredStage(candidate.status)) counts.hiredCount++;
+    }
+    return counts;
+  }, { offerCount: 0, hiredCount: 0 });
+  const inWork = totalCandidates - totalRejects - offerCount - hiredCount;
   const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
 
   // ------------------------------------------------------------- состояния ошибок
@@ -967,10 +971,11 @@ export default function App() {
               : 'Загружаем данные из таблицы…'}
           </p>
 
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-6">
+          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6">
             <div><p className="text-3xl font-light">{totalCandidates}</p><p className="text-xs opacity-80 mt-1">{t('kpi.totalCandidates')}</p></div>
             <div><p className="text-3xl font-light">{inWork}</p><p className="text-xs opacity-80 mt-1">{t('kpi.inProgress')}</p></div>
-            <div><p className="text-3xl font-light">{finalCount}</p><p className="text-xs opacity-80 mt-1">{offerHiredLabel}</p></div>
+            <div><p className="text-3xl font-light">{offerCount}</p><p className="text-xs opacity-80 mt-1">{t('kpi.offers')}</p></div>
+            <div><p className="text-3xl font-light">{hiredCount}</p><p className="text-xs opacity-80 mt-1">{t('kpi.hired')}</p></div>
             <div><p className="text-3xl font-light">{totalRejects}</p><p className="text-xs opacity-80 mt-1">{t('kpi.rejected')}</p></div>
           </div>
         </div>
@@ -1229,12 +1234,13 @@ export default function App() {
                 {stats.since ? `В работе с ${stats.since} (${stats.daysOpen} дн.) · ` : ''}{t('header.updatedAt', { date: analytics.generated })}
               </p>
 
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-6 py-8 border-b border-[#E5E7E6]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6 py-8 border-b border-[#E5E7E6]">
                 {[
                   [stats.total, 'Кандидатов всего'],
                   [stats.active, 'Активно в работе'],
                   [stats.presented, 'Представлено вам'],
-                  [`${stats.offers} / ${stats.hired}`, 'Офферы / вышли'],
+                  [stats.offers ?? 0, t('kpi.offers')],
+                  [stats.hired ?? 0, t('kpi.hired')],
                   [stats.rejected, 'Отказов'],
                 ].map(([val, label]) => (
                   <div key={label}>
